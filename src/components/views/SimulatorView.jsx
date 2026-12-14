@@ -246,9 +246,20 @@ export default function SimulatorView({ onEventOccurred }) {
               ) : (
                 messages.map((m, idx) => {
                   const isUser = m.sender === 'user';
-                  const parsedPayload = m.raw_payload ? JSON.parse(m.raw_payload) : null;
-                  const buttons = parsedPayload?.buttons;
-                  const sections = parsedPayload?.sections;
+                  let parsedPayload = null;
+                  if (m.raw_payload) {
+                    if (typeof m.raw_payload === 'string') {
+                      try {
+                        parsedPayload = JSON.parse(m.raw_payload);
+                      } catch {
+                        parsedPayload = null;
+                      }
+                    } else if (typeof m.raw_payload === 'object') {
+                      parsedPayload = m.raw_payload;
+                    }
+                  }
+                  const buttons = Array.isArray(parsedPayload?.buttons) ? parsedPayload.buttons : [];
+                  const sections = Array.isArray(parsedPayload?.sections) ? parsedPayload.sections : [];
                   const mediaUrl = parsedPayload?.mediaUrl || parsedPayload?.imageUrl;
 
                   return (
@@ -302,7 +313,7 @@ export default function SimulatorView({ onEventOccurred }) {
                               <div key={sIdx} className="space-y-1">
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{sec.title}</p>
                                 <div className="space-y-1">
-                                  {sec.rows.map((r) => (
+                                  {(sec.rows || []).map((r) => (
                                     <button
                                       key={r.id}
                                       onClick={() => handleSendMessage(r.title, r.id)}
@@ -320,7 +331,7 @@ export default function SimulatorView({ onEventOccurred }) {
 
                         {/* Timestamp & Ticks */}
                         <div className="flex items-center justify-end gap-1 mt-1 text-[10px] text-slate-400">
-                          <span>{new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span>{m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                           {isUser && <CheckCheck className="w-3.5 h-3.5 text-blue-500" />}
                         </div>
                       </div>
