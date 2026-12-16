@@ -43,6 +43,7 @@ export const api = {
   getBotFlow: () => axios.get(`${API_BASE}/bot-flow`).then(r => r.data),
   saveBotFlow: (data) => axios.post(`${API_BASE}/bot-flow`, data).then(r => r.data),
   resetBotFlow: () => axios.post(`${API_BASE}/bot-flow/reset`).then(r => r.data),
+  uploadBotFlowPhoto: (formData) => axios.post(`${API_BASE}/bot-flow/upload-photo`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data),
 
   // Broadcast Campaigns
   sendBroadcast: (data) => axios.post(`${API_BASE}/broadcast`, data).then(r => r.data),

@@ -260,6 +260,7 @@ export default function SimulatorView({ onEventOccurred }) {
                   }
                   const buttons = Array.isArray(parsedPayload?.buttons) ? parsedPayload.buttons : [];
                   const sections = Array.isArray(parsedPayload?.sections) ? parsedPayload.sections : [];
+                  const cards = Array.isArray(parsedPayload?.cards) ? parsedPayload.cards : [];
                   const mediaUrl = parsedPayload?.mediaUrl || parsedPayload?.imageUrl;
 
                   return (
@@ -268,7 +269,7 @@ export default function SimulatorView({ onEventOccurred }) {
                       className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`max-w-[85%] p-3 text-xs leading-relaxed ${
+                        className={`${cards.length > 0 ? 'w-full' : 'max-w-[85%]'} p-3 text-xs leading-relaxed ${
                           isUser
                             ? 'bg-[#d9fdd3] text-slate-900 rounded-2xl rounded-tr-sm shadow-xs'
                             : 'bg-white text-slate-900 rounded-2xl rounded-tl-sm shadow-xs border border-stone-200 overflow-hidden'
@@ -288,8 +289,56 @@ export default function SimulatorView({ onEventOccurred }) {
 
                         {/* Text Content */}
                         <div className="whitespace-pre-wrap font-sans">
-                          {m.message}
+                          {cards.length > 0 ? (parsedPayload?.bodyText || m.message) : m.message}
                         </div>
+
+                        {/* Horizontal Scrollable Carousel Project Cards */}
+                        {cards.length > 0 && (
+                          <div className="mt-3 pt-2 border-t border-slate-200">
+                            <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x snap-mandatory">
+                              {cards.map((card, cIdx) => (
+                                <div
+                                  key={card.id || cIdx}
+                                  className="min-w-[220px] max-w-[230px] shrink-0 snap-start rounded-xl bg-stone-50 border border-stone-200 overflow-hidden shadow-xs flex flex-col justify-between"
+                                >
+                                  <div>
+                                    {card.mediaUrl ? (
+                                      <img
+                                        src={card.mediaUrl}
+                                        alt={card.title || 'Project'}
+                                        className="w-full h-32 object-cover border-b border-stone-200"
+                                        onError={(e) => { e.target.style.display = 'none'; }}
+                                      />
+                                    ) : (
+                                      <div className="w-full h-24 bg-emerald-50 border-b border-stone-200 flex items-center justify-center text-emerald-700">
+                                        <Building2 className="w-7 h-7 opacity-70" />
+                                      </div>
+                                    )}
+                                    <div className="p-2.5 space-y-1">
+                                      <p className="font-bold text-slate-900 text-xs leading-snug">
+                                        {card.title || `Project ${cIdx + 1}`}
+                                      </p>
+                                      {card.description && (
+                                        <p className="text-[11px] text-slate-600 whitespace-pre-wrap line-clamp-4 leading-snug">
+                                          {card.description}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="p-2 pt-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSendMessage(card.title || 'View Project', card.id)}
+                                      className="w-full py-1.5 px-3 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 font-semibold text-xs border border-emerald-300 transition active:scale-98 cursor-pointer"
+                                    >
+                                      {card.buttonLabel || 'View Project'}
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         {/* Interactive Buttons (if any) */}
                         {buttons && buttons.length > 0 && (

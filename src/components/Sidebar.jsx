@@ -52,16 +52,6 @@ export default function Sidebar({ activeTab, onTabChange, stats, authUser, onLog
                     <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-700' : 'text-slate-500'}`} />
                     <span className="whitespace-nowrap truncate">{item.label}</span>
                   </div>
-                  {item.badge && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-200/70 text-slate-600 border border-stone-300/60 shrink-0 ml-1">
-                      {item.badge}
-                    </span>
-                  )}
-                  {item.id === 'tickets' && stats?.openTickets > 0 && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 shrink-0 ml-1">
-                      {stats.openTickets}
-                    </span>
-                  )}
                 </button>
               );
             })}

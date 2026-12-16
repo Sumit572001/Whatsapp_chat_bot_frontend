@@ -14,15 +14,11 @@ import {
   ChevronDown,
   ChevronUp,
   Image as ImageIcon,
-  MousePointerClick
+  MousePointerClick,
+  Upload,
+  Menu
 } from 'lucide-react';
 import { api } from '../../services/api';
-
-const photoPresets = [
-  { label: '🏢 Luxury Elevation', url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=80' },
-  { label: '🌿 Green Township', url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80' },
-  { label: '🏡 Luxury Interior', url: 'https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?auto=format&fit=crop&w=1000&q=80' }
-];
 
 const ACTION_PRESETS = {
   'sec_projects': '🏢 Our Projects',
@@ -44,17 +40,244 @@ const getActionTitle = (actionId, currentSections = []) => {
   return '';
 };
 
+function DirectPhotoUploader({ mediaUrl, onChange, label = 'Photo Attachment (Optional)' }) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploading(true);
+    setUploadError('');
+    try {
+      const formData = new FormData();
+      formData.append('photo', file);
+      const res = await api.uploadBotFlowPhoto(formData);
+      if (res?.success && res.url) {
+        onChange(res.url);
+      } else {
+        setUploadError(res?.error || 'Photo upload failed.');
+      }
+    } catch (err) {
+      setUploadError(err.response?.data?.error || err.message || 'Photo upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2 p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80">
+      <div className="flex items-center justify-between gap-2">
+        <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
+          <ImageIcon className="w-3.5 h-3.5 text-emerald-700" />
+          <span>{label}</span>
+        </label>
+        {mediaUrl && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="text-[10px] text-red-600 hover:underline font-semibold cursor-pointer"
+          >
+            Remove Photo
+          </button>
+        )}
+      </div>
+
+      {mediaUrl ? (
+        <div className="flex items-center gap-3 p-2 bg-white rounded-lg border border-emerald-200">
+          <img
+            src={mediaUrl}
+            alt="Uploaded WhatsApp Attachment"
+            className="w-16 h-16 rounded-lg object-cover border border-stone-200 shrink-0 bg-stone-100"
+          />
+          <div className="flex-1 min-w-0 space-y-1">
+            <p className="text-[11px] font-semibold text-emerald-800">
+              Photo attached — will appear on WhatsApp
+            </p>
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-900 text-[11px] font-semibold border border-stone-200 cursor-pointer transition">
+              <Upload className="w-3 h-3" />
+              <span>{uploading ? 'Uploading...' : 'Change Photo'}</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={handleFileChange}
+                disabled={uploading}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
+      ) : (
+        <label className="flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-white hover:bg-emerald-50/70 border border-dashed border-emerald-300 text-xs font-semibold text-emerald-800 cursor-pointer transition">
+          <Upload className="w-4 h-4 text-emerald-700" />
+          <span>{uploading ? 'Uploading photo...' : 'Click to Upload Photo (.jpg, .png, .webp)'}</span>
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            onChange={handleFileChange}
+            disabled={uploading}
+            className="hidden"
+          />
+        </label>
+      )}
+
+      {uploadError && (
+        <p className="text-[11px] text-red-600 font-medium">{uploadError}</p>
+      )}
+    </div>
+  );
+}
+
+function MainMenuDetailsPanel({ mainMenu, setMainMenu }) {
+  const items = Array.isArray(mainMenu?.items) ? mainMenu.items : [];
+
+  const handleAddMenuItem = () => {
+    if (items.length >= 10) return;
+    const newItem = {
+      id: 'menu_item_' + Date.now(),
+      title: '',
+      description: '',
+      mediaUrl: ''
+    };
+    setMainMenu(prev => ({
+      ...prev,
+      items: [...(Array.isArray(prev.items) ? prev.items : []), newItem]
+    }));
+  };
+
+  const handleUpdateMenuItem = (idx, field, value) => {
+    setMainMenu(prev => {
+      const next = [...(Array.isArray(prev.items) ? prev.items : [])];
+      if (!next[idx]) return prev;
+      next[idx] = { ...next[idx], [field]: value };
+      return { ...prev, items: next };
+    });
+  };
+
+  const handleRemoveMenuItem = (idx) => {
+    const target = items[idx];
+    if (!window.confirm(`Remove project "${target?.title || 'Project Card'}" from Menu?`)) return;
+    setMainMenu(prev => ({
+      ...prev,
+      items: (Array.isArray(prev.items) ? prev.items : []).filter((_, i) => i !== idx)
+    }));
+  };
+
+  return (
+    <div className="space-y-4 p-4 rounded-xl bg-emerald-50/40 border border-emerald-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/80 pb-3">
+        <div>
+          <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+            <Menu className="w-4 h-4 text-emerald-700" />
+            <span>Menu Project Cards ({items.length}/10 — Horizontal Scroll in WhatsApp)</span>
+          </h4>
+          <p className="text-[11px] text-slate-600 mt-0.5">
+            Add each project with its Name, Photo, and Description. All projects appear horizontally scrollable on WhatsApp with a &quot;View Project&quot; button.
+          </p>
+        </div>
+        {items.length < 10 && (
+          <button
+            type="button"
+            onClick={handleAddMenuItem}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-xs transition shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Add Project</span>
+          </button>
+        )}
+      </div>
+
+      {items.length === 0 ? (
+        <div className="text-center py-5 bg-white rounded-xl border border-dashed border-emerald-300 text-xs text-slate-500 space-y-2">
+          <p>No project cards added to Menu yet.</p>
+          <button
+            type="button"
+            onClick={handleAddMenuItem}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Add Project</span>
+          </button>
+        </div>
+      ) : (
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {items.map((item, idx) => (
+            <div key={item.id || idx} className="min-w-[300px] max-w-[320px] shrink-0 bg-white p-3.5 rounded-xl border border-stone-200 space-y-3 shadow-xs flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+                  <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    Project #{idx + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMenuItem(idx)}
+                    className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition cursor-pointer"
+                    title="Remove project"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* 1. Project Name */}
+                <div className="space-y-1">
+                  <label className="text-[11px] font-semibold text-slate-700">1. Project Name</label>
+                  <input
+                    type="text"
+                    value={item.title || ''}
+                    onChange={(e) => handleUpdateMenuItem(idx, 'title', e.target.value)}
+                    className="w-full text-xs font-semibold text-slate-900 px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-lg focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden"
+                    placeholder="e.g. Nyati Elysia"
+                  />
+                </div>
+
+                {/* 2. Project Photo Upload */}
+                <DirectPhotoUploader
+                  mediaUrl={item.mediaUrl || ''}
+                  onChange={(url) => handleUpdateMenuItem(idx, 'mediaUrl', url)}
+                  label="2. Project Photo Upload"
+                />
+
+                {/* 3. Project Description */}
+                <div className="space-y-1">
+                  <label className="text-[11px] font-semibold text-slate-700">3. Project Description</label>
+                  <textarea
+                    rows={3}
+                    value={item.description || item.reply || ''}
+                    onChange={(e) => handleUpdateMenuItem(idx, 'description', e.target.value)}
+                    className="w-full text-xs p-2.5 bg-stone-50 border border-stone-200 rounded-lg focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden leading-relaxed"
+                    placeholder="Write details about this project (location, configurations, highlights)..."
+                  />
+                </div>
+              </div>
+
+              {/* Card Button Preview */}
+              <div className="pt-2 border-t border-stone-100">
+                <div className="w-full py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-center text-[11px] font-semibold">
+                  View Project
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function BotFlowView({ onTabChange }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
   const [showWelcomePreview, setShowWelcomePreview] = useState(true);
+  const [expandedMenuKey, setExpandedMenuKey] = useState(null);
 
-  // Main Flow state with Welcome and Unlimited Sections
+  // Main Flow state with Welcome, Main Menu Directory, and Unlimited Sections
   const [welcome, setWelcome] = useState({
     triggers: ['hi', 'hello', 'hey', 'namaste', 'start', 'restart', 'menu'],
     header: '🏗️ Nyati Real Estate Services',
-    mediaUrl: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=80',
+    mediaUrl: '',
     message: 'Namaste {name}! Welcome to *Nyati Group*! 🏗️\n\nI am your 24/7 AI-Powered Construction & Real Estate Assistant.\n\nPlease choose an option below or type any question in Hindi or English:',
     footer: 'Select an option or type your query',
     buttons: [
@@ -62,6 +285,15 @@ export default function BotFlowView({ onTabChange }) {
       { id: 'sec_status', title: '📊 Project Status' },
       { id: 'btn_menu_more', title: '📋 Main Menu' }
     ]
+  });
+
+  const [mainMenu, setMainMenu] = useState({
+    header: '🏗️ Nyati Main Directory',
+    body: 'Please select what you are looking for from our options below:',
+    buttonText: 'Explore Options',
+    sectionTitle: 'Nyati Directory & Services',
+    footer: 'Select any option to continue',
+    items: []
   });
 
   const [sections, setSections] = useState([]);
@@ -109,6 +341,16 @@ export default function BotFlowView({ onTabChange }) {
             };
           });
           setSections(normalized);
+
+          const rawMenu = res.data.mainMenu || {};
+          setMainMenu({
+            header: rawMenu.header || '🏗️ Nyati Main Directory',
+            body: rawMenu.body || 'Please select what you are looking for from our options below:',
+            buttonText: rawMenu.buttonText || 'Explore Options',
+            sectionTitle: rawMenu.sectionTitle || 'Nyati Directory & Services',
+            footer: rawMenu.footer || 'Select any option to continue',
+            items: Array.isArray(rawMenu.items) ? rawMenu.items : []
+          });
         }
       }
     } catch (err) {
@@ -123,7 +365,7 @@ export default function BotFlowView({ onTabChange }) {
     try {
       setSaving(true);
       setStatusMessage(null);
-      await api.saveBotFlow({ welcome, sections });
+      await api.saveBotFlow({ welcome, mainMenu, sections });
       setStatusMessage({ 
         type: 'success', 
         text: '✅ All message sections and interactive buttons saved! Bot will now use these exact buttons.' 
@@ -146,7 +388,28 @@ export default function BotFlowView({ onTabChange }) {
       const res = await api.resetBotFlow();
       if (res && res.data) {
         if (res.data.welcome) setWelcome(res.data.welcome);
-        if (Array.isArray(res.data.sections)) setSections(res.data.sections);
+        if (Array.isArray(res.data.sections)) {
+          setSections(res.data.sections);
+          const rawMenu = res.data.mainMenu || {};
+          setMainMenu({
+            header: rawMenu.header || '🏗️ Nyati Main Directory',
+            body: rawMenu.body || 'Please select what you are looking for from our options below:',
+            buttonText: rawMenu.buttonText || 'Explore Options',
+            sectionTitle: rawMenu.sectionTitle || 'Nyati Directory & Services',
+            footer: rawMenu.footer || 'Select any option to continue',
+            items: Array.isArray(rawMenu.items) && rawMenu.items.length > 0
+              ? rawMenu.items
+              : res.data.sections.map(s => ({
+                  id: s.id,
+                  title: (s.title || '').substring(0, 24),
+                  description: (s.description || '').substring(0, 72),
+                  replyType: s.replyType || 'text',
+                  reply: s.reply || '',
+                  mediaUrl: s.mediaUrl || '',
+                  buttons: s.buttons || []
+                }))
+          });
+        }
       }
       setStatusMessage({ type: 'success', text: 'Reset to default sections successfully!' });
       setTimeout(() => setStatusMessage(null), 4000);
@@ -188,11 +451,19 @@ export default function BotFlowView({ onTabChange }) {
     });
   };
 
-  // Remove a section
-  const handleRemoveSection = (index) => {
+  // Remove a section and persist immediately so deleted sections do not reappear on reload
+  const handleRemoveSection = async (index) => {
     const sec = sections[index];
     if (!window.confirm(`Delete section "${sec.title || 'Untitled'}"?`)) return;
-    setSections(prev => prev.filter((_, i) => i !== index));
+    const remaining = sections.filter((_, i) => i !== index);
+    setSections(remaining);
+    try {
+      await api.saveBotFlow({ welcome, mainMenu, sections: remaining });
+      setStatusMessage({ type: 'success', text: `Section "${sec.title || 'Untitled'}" deleted.` });
+      setTimeout(() => setStatusMessage(null), 3000);
+    } catch (err) {
+      console.error('Failed to persist section deletion:', err);
+    }
   };
 
   // Welcome Button Handlers (Max 3)
@@ -239,6 +510,9 @@ export default function BotFlowView({ onTabChange }) {
       };
       return { ...prev, buttons: cur };
     });
+    if (newActionId === 'btn_menu_more') {
+      setExpandedMenuKey(`welcome-${btnIdx}`);
+    }
   };
 
   // Section Button Handlers (Max 3)
@@ -301,6 +575,9 @@ export default function BotFlowView({ onTabChange }) {
       updated[secIdx] = sec;
       return updated;
     });
+    if (newActionId === 'btn_menu_more') {
+      setExpandedMenuKey(`sec-${secIdx}-${btnIdx}`);
+    }
   };
 
   if (loading) {
@@ -362,47 +639,12 @@ export default function BotFlowView({ onTabChange }) {
               />
             </div>
 
-            {/* Header Photo Attachment Option */}
-            <div className="space-y-2 p-3 rounded-xl bg-emerald-50/60 border border-emerald-200">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Header Photo / Image Attachment (Optional)</span>
-                </label>
-                {welcome?.mediaUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setWelcome(prev => ({ ...prev, mediaUrl: '' }))}
-                    className="text-[10px] text-red-600 hover:underline font-semibold"
-                  >
-                    Remove Photo
-                  </button>
-                )}
-              </div>
-
-              <input
-                type="text"
-                value={welcome?.mediaUrl || ''}
-                onChange={(e) => setWelcome(prev => ({ ...prev, mediaUrl: e.target.value }))}
-                className="w-full text-xs p-2 bg-white border border-stone-200 rounded-lg outline-hidden focus:ring-1 focus:ring-emerald-500 font-mono"
-                placeholder="Paste Image URL (e.g. https://.../photo.jpg)"
-              />
-
-              {/* Quick Presets */}
-              <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                <span className="text-[10px] text-slate-500 font-medium">Quick Presets:</span>
-                {photoPresets.map((preset, pIdx) => (
-                  <button
-                    key={pIdx}
-                    type="button"
-                    onClick={() => setWelcome(prev => ({ ...prev, mediaUrl: preset.url }))}
-                    className="text-[10px] px-2 py-0.5 rounded-md bg-white hover:bg-emerald-100 border border-emerald-200 text-slate-700 hover:text-emerald-900 transition"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Direct Header Photo Upload (No URL Input) */}
+            <DirectPhotoUploader
+              mediaUrl={welcome?.mediaUrl || ''}
+              onChange={(url) => setWelcome(prev => ({ ...prev, mediaUrl: url }))}
+              label="Header Photo Attachment (Optional - Upload Directly)"
+            />
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
@@ -457,59 +699,88 @@ export default function BotFlowView({ onTabChange }) {
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  {welcome.buttons.map((b, bIdx) => (
-                    <div key={bIdx} className="flex items-center gap-2 p-2 rounded-lg bg-white border border-stone-200">
-                      <span className="text-[10px] font-bold text-slate-500 bg-stone-100 px-1.5 py-0.5 rounded shrink-0">
-                        {bIdx + 1}
-                      </span>
-                      <div className="flex-1 min-w-0 relative">
-                        <input
-                          type="text"
-                          maxLength={20}
-                          value={b.title || ''}
-                          onChange={(e) => handleUpdateWelcomeButton(bIdx, 'title', e.target.value)}
-                          className="w-full text-xs p-1.5 pr-10 bg-stone-50 border border-stone-200 rounded-md focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden font-medium"
-                          placeholder="Button Label (e.g. 🏢 Our Projects)"
-                        />
-                        <span className={`absolute right-2 top-1.5 text-[9px] font-mono ${
-                          (b.title || '').length >= 18 ? 'text-amber-600 font-bold' : 'text-slate-400'
-                        }`}>
-                          {(b.title || '').length}/20
-                        </span>
+                  {welcome.buttons.map((b, bIdx) => {
+                    const rowKey = `welcome-${bIdx}`;
+                    const isMenuAction = b.id === 'btn_menu_more';
+                    const isExpanded = expandedMenuKey === rowKey;
+                    return (
+                      <div key={bIdx} className="space-y-2">
+                        <div className="flex items-center gap-2 p-2 rounded-lg bg-white border border-stone-200">
+                          <span className="text-[10px] font-bold text-slate-500 bg-stone-100 px-1.5 py-0.5 rounded shrink-0">
+                            {bIdx + 1}
+                          </span>
+                          <div className="flex-1 min-w-0 relative">
+                            <input
+                              type="text"
+                              maxLength={20}
+                              value={b.title || ''}
+                              onChange={(e) => handleUpdateWelcomeButton(bIdx, 'title', e.target.value)}
+                              className="w-full text-xs p-1.5 pr-10 bg-stone-50 border border-stone-200 rounded-md focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden font-medium"
+                              placeholder="Button Label (e.g. 🏢 Our Projects)"
+                            />
+                            <span className={`absolute right-2 top-1.5 text-[9px] font-mono ${
+                              (b.title || '').length >= 18 ? 'text-amber-600 font-bold' : 'text-slate-400'
+                            }`}>
+                              {(b.title || '').length}/20
+                            </span>
+                          </div>
+                          <div className="w-48 shrink-0">
+                            <select
+                              value={b.id || 'sec_projects'}
+                              onChange={(e) => handleSelectWelcomeAction(bIdx, e.target.value)}
+                              className="w-full text-xs p-1.5 bg-stone-50 border border-stone-200 rounded-md focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden text-slate-700"
+                            >
+                              <optgroup label="Standard Actions">
+                                <option value="sec_projects">🏢 View Projects List</option>
+                                <option value="sec_status">📊 Project Status</option>
+                                <option value="btn_menu_more">📋 Open Main Menu</option>
+                                <option value="sec_visit">🚗 Book Site Visit</option>
+                                <option value="sec_query">📝 Raise Query / Ticket</option>
+                                <option value="btn_welcome">👋 Welcome Greeting</option>
+                              </optgroup>
+                              <optgroup label="Message Sections">
+                                {sections.map(s => (
+                                  <option key={s.id} value={s.id}>
+                                    {s.title || s.id}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            </select>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveWelcomeButton(bIdx)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition shrink-0"
+                            title="Remove button"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {isMenuAction && (
+                          <div className="ml-4 space-y-2">
+                            <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200">
+                              <span className="text-[11px] font-semibold text-emerald-900 flex items-center gap-1.5">
+                                <Menu className="w-3.5 h-3.5 text-emerald-700" />
+                                Main Menu selected ({(mainMenu?.items || []).length} company menus configured)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setExpandedMenuKey(isExpanded ? null : rowKey)}
+                                className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-white px-2.5 py-1 rounded-md border border-emerald-300 flex items-center gap-1 cursor-pointer transition"
+                              >
+                                <span>{isExpanded ? 'Hide Menu Details' : 'Add / Edit Menu Details'}</span>
+                                {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                              </button>
+                            </div>
+                            {isExpanded && (
+                              <MainMenuDetailsPanel mainMenu={mainMenu} setMainMenu={setMainMenu} />
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <div className="w-48 shrink-0">
-                        <select
-                          value={b.id || 'sec_projects'}
-                          onChange={(e) => handleSelectWelcomeAction(bIdx, e.target.value)}
-                          className="w-full text-xs p-1.5 bg-stone-50 border border-stone-200 rounded-md focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden text-slate-700"
-                        >
-                          <optgroup label="Standard Actions">
-                            <option value="sec_projects">🏢 View Projects List</option>
-                            <option value="sec_status">📊 Project Status</option>
-                            <option value="btn_menu_more">📋 Open Main Menu</option>
-                            <option value="sec_visit">🚗 Book Site Visit</option>
-                            <option value="sec_query">📝 Raise Query / Ticket</option>
-                            <option value="btn_welcome">👋 Welcome Greeting</option>
-                          </optgroup>
-                          <optgroup label="Message Sections">
-                            {sections.map(s => (
-                              <option key={s.id} value={s.id}>
-                                {s.title || s.id}
-                              </option>
-                            ))}
-                          </optgroup>
-                        </select>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveWelcomeButton(bIdx)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition shrink-0"
-                        title="Remove button"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -567,7 +838,7 @@ export default function BotFlowView({ onTabChange }) {
               <h2 className="text-sm font-bold text-slate-900">2. Bot Reply Sections & Menu Topics ({sections.length} Sections)</h2>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Create and customize unlimited message topics. Each section appears in the WhatsApp Main Menu and auto-responds on matching keywords.
+              Create and customize message topics. Each section auto-responds on matching trigger keywords.
             </p>
           </div>
 
@@ -581,6 +852,14 @@ export default function BotFlowView({ onTabChange }) {
         </div>
 
         {/* Section Cards List */}
+        {sections.length === 0 ? (
+          <div className="bg-white p-8 rounded-2xl border border-dashed border-stone-300 text-center space-y-2">
+            <p className="text-xs font-semibold text-slate-600">No reply sections created yet.</p>
+            <p className="text-[11px] text-slate-400">
+              Click <b>+ Add New Section</b> above to create a new topic only when you need one.
+            </p>
+          </div>
+        ) : (
         <div className="space-y-4">
           {sections.map((sec, idx) => (
             <div key={sec.id || idx} className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-xs space-y-3.5 hover:border-emerald-300 transition-all">
@@ -615,74 +894,30 @@ export default function BotFlowView({ onTabChange }) {
                 </div>
               </div>
 
-              {/* Description & Trigger Keywords Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-600">
-                    Short Menu Subtitle (Displayed in WhatsApp Menu)
-                  </label>
-                  <input
-                    type="text"
-                    value={sec.description || ''}
-                    onChange={(e) => handleUpdateSection(idx, 'description', e.target.value)}
-                    className="w-full text-xs p-2 bg-stone-50 border border-stone-200 rounded-lg focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden"
-                    placeholder="Short 1-line note..."
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
-                    <Tag className="w-3 h-3 text-emerald-600" />
-                    Trigger Keywords (Comma-separated - matches when customer types any of these):
-                  </label>
-                  <input
-                    type="text"
-                    value={Array.isArray(sec.keywords) ? sec.keywords.join(', ') : sec.keywords || ''}
-                    onChange={(e) => {
-                      const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-                      handleUpdateSection(idx, 'keywords', arr);
-                    }}
-                    className="w-full text-xs p-2 bg-stone-50 border border-stone-200 rounded-lg focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden"
-                    placeholder="e.g. price, cost, rate, budget, offers"
-                  />
-                </div>
-              </div>
-
-              {/* Optional Section Image Attachment */}
+              {/* Trigger Keywords */}
               <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Attached Photo / Image URL (Optional - will send photo with buttons)</span>
-                  </label>
-                  {sec.mediaUrl && (
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateSection(idx, 'mediaUrl', '')}
-                      className="text-[10px] text-red-600 hover:underline font-semibold cursor-pointer"
-                    >
-                      Remove Photo
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={sec.mediaUrl || ''}
-                    onChange={(e) => handleUpdateSection(idx, 'mediaUrl', e.target.value)}
-                    className="flex-1 text-xs p-2 bg-stone-50 border border-stone-200 rounded-lg focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden font-mono"
-                    placeholder="https://.../photo.jpg (Optional photo attached to this message)"
-                  />
-                  {sec.mediaUrl && (
-                    <img
-                      src={sec.mediaUrl}
-                      alt="Thumbnail"
-                      className="w-8 h-8 rounded-md object-cover border border-stone-200 shrink-0"
-                      onError={(e) => { e.target.style.display = 'none'; }}
-                    />
-                  )}
-                </div>
+                <label className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                  <Tag className="w-3 h-3 text-emerald-600" />
+                  Trigger Keywords (Comma-separated - matches when customer types any of these):
+                </label>
+                <input
+                  type="text"
+                  value={Array.isArray(sec.keywords) ? sec.keywords.join(', ') : sec.keywords || ''}
+                  onChange={(e) => {
+                    const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                    handleUpdateSection(idx, 'keywords', arr);
+                  }}
+                  className="w-full text-xs p-2 bg-stone-50 border border-stone-200 rounded-lg focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden"
+                  placeholder="e.g. price, cost, rate, budget, offers"
+                />
               </div>
+
+              {/* Direct Section Photo Upload (No URL Input) */}
+              <DirectPhotoUploader
+                mediaUrl={sec.mediaUrl || ''}
+                onChange={(url) => handleUpdateSection(idx, 'mediaUrl', url)}
+                label="Section Photo Attachment (Optional - Upload Directly)"
+              />
 
               {/* Bot Reply Message Textarea */}
               <div className="space-y-1">
@@ -735,70 +970,99 @@ export default function BotFlowView({ onTabChange }) {
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    {sec.buttons.map((b, bIdx) => (
-                      <div key={bIdx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-lg bg-white border border-stone-200 shadow-2xs">
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-[10px] font-bold text-slate-500 bg-stone-100 px-1.5 py-0.5 rounded">
-                            Btn {bIdx + 1}
-                          </span>
-                        </div>
+                    {sec.buttons.map((b, bIdx) => {
+                      const rowKey = `sec-${idx}-${bIdx}`;
+                      const isMenuAction = b.id === 'btn_menu_more';
+                      const isExpanded = expandedMenuKey === rowKey;
+                      return (
+                        <div key={bIdx} className="space-y-2">
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-lg bg-white border border-stone-200 shadow-2xs">
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-[10px] font-bold text-slate-500 bg-stone-100 px-1.5 py-0.5 rounded">
+                                Btn {bIdx + 1}
+                              </span>
+                            </div>
 
-                        {/* Button Label Input */}
-                        <div className="flex-1 min-w-0 relative">
-                          <input
-                            type="text"
-                            maxLength={20}
-                            value={b.title || ''}
-                            onChange={(e) => handleUpdateSectionButton(idx, bIdx, 'title', e.target.value)}
-                            className="w-full text-xs p-1.5 pr-10 bg-stone-50 border border-stone-200 rounded-md focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden font-medium"
-                            placeholder="Button Label (e.g. 🏢 Our Projects)"
-                          />
-                          <span className={`absolute right-2 top-1.5 text-[9px] font-mono ${
-                            (b.title || '').length >= 18 ? 'text-amber-600 font-bold' : 'text-slate-400'
-                          }`}>
-                            {(b.title || '').length}/20
-                          </span>
-                        </div>
+                            {/* Button Label Input */}
+                            <div className="flex-1 min-w-0 relative">
+                              <input
+                                type="text"
+                                maxLength={20}
+                                value={b.title || ''}
+                                onChange={(e) => handleUpdateSectionButton(idx, bIdx, 'title', e.target.value)}
+                                className="w-full text-xs p-1.5 pr-10 bg-stone-50 border border-stone-200 rounded-md focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden font-medium"
+                                placeholder="Button Label (e.g. 🏢 Our Projects)"
+                              />
+                              <span className={`absolute right-2 top-1.5 text-[9px] font-mono ${
+                                (b.title || '').length >= 18 ? 'text-amber-600 font-bold' : 'text-slate-400'
+                              }`}>
+                                {(b.title || '').length}/20
+                              </span>
+                            </div>
 
-                        {/* Action Destination Select */}
-                        <div className="sm:w-56 shrink-0">
-                          <select
-                            value={b.id || 'sec_projects'}
-                            onChange={(e) => handleSelectSectionAction(idx, bIdx, e.target.value)}
-                            className="w-full text-xs p-1.5 bg-stone-50 border border-stone-200 rounded-md focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden text-slate-700"
-                          >
-                            <optgroup label="Standard Actions">
-                              <option value="sec_projects">🏢 View Projects (List)</option>
-                              <option value="sec_status">📊 Project Status</option>
-                              <option value="btn_menu_more">📋 Open Main Menu</option>
-                              <option value="sec_visit">🚗 Book Site Visit</option>
-                              <option value="sec_query">📝 Raise Query / Ticket</option>
-                              <option value="btn_welcome">👋 Welcome Greeting</option>
-                            </optgroup>
-                            <optgroup label="Other Message Sections">
-                              {sections
-                                .filter(s => s.id !== sec.id)
-                                .map(s => (
-                                  <option key={s.id} value={s.id}>
-                                    {s.title || s.id}
-                                  </option>
-                                ))
-                              }
-                            </optgroup>
-                          </select>
-                        </div>
+                            {/* Action Destination Select */}
+                            <div className="sm:w-56 shrink-0">
+                              <select
+                                value={b.id || 'sec_projects'}
+                                onChange={(e) => handleSelectSectionAction(idx, bIdx, e.target.value)}
+                                className="w-full text-xs p-1.5 bg-stone-50 border border-stone-200 rounded-md focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden text-slate-700"
+                              >
+                                <optgroup label="Standard Actions">
+                                  <option value="sec_projects">🏢 View Projects (List)</option>
+                                  <option value="sec_status">📊 Project Status</option>
+                                  <option value="btn_menu_more">📋 Open Main Menu</option>
+                                  <option value="sec_visit">🚗 Book Site Visit</option>
+                                  <option value="sec_query">📝 Raise Query / Ticket</option>
+                                  <option value="btn_welcome">👋 Welcome Greeting</option>
+                                </optgroup>
+                                <optgroup label="Other Message Sections">
+                                  {sections
+                                    .filter(s => s.id !== sec.id)
+                                    .map(s => (
+                                      <option key={s.id} value={s.id}>
+                                        {s.title || s.id}
+                                      </option>
+                                    ))
+                                  }
+                                </optgroup>
+                              </select>
+                            </div>
 
-                        {/* Delete Button */}
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveSectionButton(idx, bIdx)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition shrink-0 self-end sm:self-auto cursor-pointer"
-                          title="Remove button"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
+                            {/* Delete Button */}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveSectionButton(idx, bIdx)}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition shrink-0 self-end sm:self-auto cursor-pointer"
+                              title="Remove button"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          {isMenuAction && (
+                            <div className="ml-2 sm:ml-4 space-y-2">
+                              <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200">
+                                <span className="text-[11px] font-semibold text-emerald-900 flex items-center gap-1.5">
+                                  <Menu className="w-3.5 h-3.5 text-emerald-700" />
+                                  Open Main Menu selected ({(mainMenu?.items || []).length} company menus configured)
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setExpandedMenuKey(isExpanded ? null : rowKey)}
+                                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-white px-2.5 py-1 rounded-md border border-emerald-300 flex items-center gap-1 cursor-pointer transition"
+                                >
+                                  <span>{isExpanded ? 'Hide Menu Details' : 'Add / Edit Menu Details'}</span>
+                                  {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                </button>
+                              </div>
+                              {isExpanded && (
+                                <MainMenuDetailsPanel mainMenu={mainMenu} setMainMenu={setMainMenu} />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -820,17 +1084,20 @@ export default function BotFlowView({ onTabChange }) {
             </div>
           ))}
         </div>
+        )}
 
         {/* Bottom Add Section Button */}
-        <div className="pt-2 text-center">
-          <button
-            onClick={handleAddNewSection}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-200 rounded-xl transition-all shadow-xs cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            + Add Another Message Section
-          </button>
-        </div>
+        {sections.length > 0 && (
+          <div className="pt-2 text-center">
+            <button
+              onClick={handleAddNewSection}
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-200 rounded-xl transition-all shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              + Add Another Message Section
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Fixed Save Bar at Bottom */}

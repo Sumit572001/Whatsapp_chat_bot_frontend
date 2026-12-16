@@ -23,6 +23,7 @@ export default function SettingsView() {
   const [accessToken, setAccessToken] = useState('');
   const [businessAccountId, setBusinessAccountId] = useState('');
   const [verifyToken, setVerifyToken] = useState('nyati_whatsapp_webhook_secret_2026');
+  const [publicBaseUrl, setPublicBaseUrl] = useState('');
 
   const [aiProvider, setAiProvider] = useState('gemini');
   const [geminiApiKey, setGeminiApiKey] = useState('');
@@ -45,6 +46,7 @@ export default function SettingsView() {
         setPhoneNumberId(data.whatsapp.phoneNumberId || '');
         setBusinessAccountId(data.whatsapp.businessAccountId || '');
         setVerifyToken(data.whatsapp.verifyToken || 'nyati_whatsapp_webhook_secret_2026');
+        setPublicBaseUrl(data.whatsapp.publicBaseUrl || '');
       }
       if (data.ai) {
         setAiProvider(data.ai.provider || 'gemini');
@@ -71,7 +73,8 @@ export default function SettingsView() {
           phoneNumberId,
           accessToken,
           businessAccountId,
-          verifyToken
+          verifyToken,
+          publicBaseUrl
         },
         ai: {
           provider: aiProvider,
@@ -96,7 +99,10 @@ export default function SettingsView() {
     }
   };
 
-  const webhookUrl = `${window.location.protocol}//${window.location.hostname}:5000/webhook`;
+  const cleanPublicBase = (publicBaseUrl || '').trim().replace(/\/+$/, '');
+  const webhookUrl = cleanPublicBase
+    ? `${cleanPublicBase}/webhook`
+    : `${window.location.protocol}//${window.location.hostname}:5000/webhook`;
 
   const handleCopyWebhook = () => {
     navigator.clipboard.writeText(webhookUrl);
@@ -213,6 +219,22 @@ export default function SettingsView() {
                 onChange={(e) => setVerifyToken(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-slate-900 font-mono focus:border-emerald-600"
               />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="text-slate-600 block mb-1">
+                Public HTTPS Domain / Base URL <span className="text-[10px] text-emerald-700 font-semibold">(Required for Live WhatsApp Photos &amp; Carousel)</span>
+              </label>
+              <input
+                type="url"
+                value={publicBaseUrl}
+                onChange={(e) => setPublicBaseUrl(e.target.value)}
+                placeholder="https://bot.nyatigroup.com (or your HTTPS tunnel/domain without trailing slash)"
+                className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-slate-900 font-mono focus:border-emerald-600"
+              />
+              <p className="text-[10px] text-slate-500 mt-1">
+                Automatically converts local uploaded photos (<code>/api/bot-flow/media/...</code>) into public HTTPS URLs for Meta WhatsApp API.
+              </p>
             </div>
           </div>
         </div>
