@@ -11,7 +11,8 @@ import {
   GitFork,
   CalendarDays,
   Bot,
-  LogOut
+  LogOut,
+  Workflow
 } from 'lucide-react';
 
 const navItems = [
@@ -19,6 +20,7 @@ const navItems = [
   { id: 'live-chat', label: 'Live WhatsApp Console', icon: MessageSquare, badge: 'Live' },
   { id: 'simulator', label: 'WhatsApp Simulator', icon: Smartphone, badge: 'Interactive' },
   { id: 'bot-flow', label: 'Bot Flow & Replies', icon: GitFork, badge: 'Flows' },
+  { id: 'front-door-builder', label: 'Front Door Builder', icon: Workflow, badge: null },
   { id: 'campaigns', label: 'Broadcast & Alerts', icon: Megaphone, badge: 'New' },
   { id: 'festivals', label: 'Festival Wishes Calendar', icon: CalendarDays, badge: 'AI Auto' },
   { id: 'projects', label: 'Our Projects', icon: Building2, badge: null },

@@ -12,6 +12,7 @@ import CampaignsView from './components/views/CampaignsView';
 import BotFlowView from './components/views/BotFlowView';
 import FestivalCalendarView from './components/views/FestivalCalendarView';
 import OliverStudioView from './components/views/OliverStudioView';
+import FrontDoorBuilderView from './frontDoorBuilder/FrontDoorBuilderView';
 import LoginPage from './components/LoginPage';
 import { api, createWebSocketConnection } from './services/api';
 
@@ -176,6 +177,10 @@ export default function App() {
             <BotFlowView
               onTabChange={setActiveTab}
             />
+          )}
+
+          {activeTab === 'front-door-builder' && (
+            <FrontDoorBuilderView />
           )}
 
           {activeTab === 'campaigns' && (
