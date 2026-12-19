@@ -25,37 +25,77 @@ function cloneNode(node) {
   return node ? JSON.parse(JSON.stringify(node)) : null;
 }
 
-/**
- * Recursively updates or replaces a target button's child node inside the tree
- */
-function updateNodeInTree(node, path, updater) {
-  if (!node) return updater(null);
-  if (path.length === 0) {
-    return updater(node);
-  }
-  const [btnId, ...rest] = path;
+function normalizeTreeNode(node) {
+  if (!node || typeof node !== 'object') return null;
   return {
     ...node,
-    buttons: (node.buttons || []).map((btn) => {
-      if (btn.id !== btnId) return btn;
+    buttons: (Array.isArray(node.buttons) ? node.buttons : []).map((btn) => {
+      const rawReplies = Array.isArray(btn.replies)
+        ? btn.replies
+        : btn.child
+        ? [btn.child]
+        : [];
       return {
-        ...btn,
-        child: updateNodeInTree(btn.child || null, rest, updater)
+        id: btn.id || createId('btn'),
+        label: String(btn.label || ''),
+        replies: rawReplies.map(normalizeTreeNode).filter(Boolean)
       };
     })
   };
 }
 
 /**
- * Recursively reads a node at a given button path
+ * Recursively updates, appends, or deletes a reply node along path: Array<{ btnId, replyIndex }>
+ */
+function updateNodeInTree(node, path, mode, nextNodeValue) {
+  if (!node) {
+    return path.length === 0 ? nextNodeValue : null;
+  }
+  if (path.length === 0) {
+    return nextNodeValue;
+  }
+
+  const [step, ...rest] = path;
+  return {
+    ...node,
+    buttons: (node.buttons || []).map((btn) => {
+      if (btn.id !== step.btnId) return btn;
+      const curReplies = Array.isArray(btn.replies) ? [...btn.replies] : [];
+
+      if (rest.length === 0) {
+        if (mode === 'add') {
+          if (nextNodeValue) curReplies.push(nextNodeValue);
+        } else if (nextNodeValue === null) {
+          curReplies.splice(step.replyIndex, 1);
+        } else if (curReplies[step.replyIndex]) {
+          curReplies[step.replyIndex] = nextNodeValue;
+        }
+        return { ...btn, replies: curReplies };
+      }
+
+      if (curReplies[step.replyIndex]) {
+        curReplies[step.replyIndex] = updateNodeInTree(
+          curReplies[step.replyIndex],
+          rest,
+          mode,
+          nextNodeValue
+        );
+      }
+      return { ...btn, replies: curReplies };
+    })
+  };
+}
+
+/**
+ * Recursively reads a node at path: Array<{ btnId, replyIndex }>
  */
 function getNodeAtPath(rootNode, path) {
   let cur = rootNode;
-  for (const btnId of path) {
+  for (const step of path) {
     if (!cur || !Array.isArray(cur.buttons)) return null;
-    const found = cur.buttons.find((b) => b.id === btnId);
-    if (!found) return null;
-    cur = found.child || null;
+    const found = cur.buttons.find((b) => b.id === step.btnId);
+    if (!found || !Array.isArray(found.replies)) return null;
+    cur = found.replies[step.replyIndex] || null;
   }
   return cur;
 }
@@ -139,7 +179,7 @@ function FloatingTemplateModal({
       {
         id: createId('btn'),
         label: '',
-        child: null
+        replies: []
       }
     ]);
   };
@@ -167,7 +207,7 @@ function FloatingTemplateModal({
       .map((b) => ({
         id: b.id || createId('btn'),
         label: String(b.label || '').trim(),
-        child: b.child || null
+        replies: Array.isArray(b.replies) ? b.replies : b.child ? [b.child] : []
       }))
       .filter((b) => b.label.length > 0);
 
@@ -410,28 +450,53 @@ function FlowNodeBranch({
           {node.message}
         </div>
 
-        {/* Buttons inside Card — Clicking any button opens Floating Window */}
+        {/* Buttons inside Card — Shows both Edit Flow (when replies exist) and + Add Reply */}
         {buttons.length > 0 && (
           <div className="border-t border-stone-200 divide-y divide-stone-100 bg-stone-50/70">
-            {buttons.map((btn) => (
-              <button
-                key={btn.id}
-                type="button"
-                onClick={() => onOpenButtonModal([...path, btn.id], btn.label)}
-                className="w-full py-2.5 px-4 text-center text-xs font-bold text-sky-700 hover:bg-emerald-50 hover:text-emerald-800 transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{btn.label}</span>
-                <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                    btn.child
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-amber-50 text-amber-700 border-amber-200'
-                  }`}
+            {buttons.map((btn) => {
+              const replies = Array.isArray(btn.replies) ? btn.replies : [];
+              const hasReplies = replies.length > 0;
+              return (
+                <div
+                  key={btn.id}
+                  className="w-full py-2.5 px-4 flex items-center justify-center gap-2 flex-wrap hover:bg-emerald-50/40 transition"
                 >
-                  {btn.child ? 'Edit Flow' : '+ Add Reply'}
-                </span>
-              </button>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      hasReplies
+                        ? onOpenButtonModal([...path, { btnId: btn.id, replyIndex: 0 }], 'edit', btn.label)
+                        : onOpenButtonModal([...path, { btnId: btn.id, replyIndex: -1 }], 'add', btn.label)
+                    }
+                    className="text-xs font-bold text-sky-700 hover:text-emerald-800 cursor-pointer"
+                  >
+                    {btn.label}
+                  </button>
+
+                  {hasReplies && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenButtonModal([...path, { btnId: btn.id, replyIndex: 0 }], 'edit', btn.label)
+                      }
+                      className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full border bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 cursor-pointer transition"
+                    >
+                      Edit Flow{replies.length > 1 ? ` (${replies.length})` : ''}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenButtonModal([...path, { btnId: btn.id, replyIndex: -1 }], 'add', btn.label)
+                    }
+                    className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full border bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200 cursor-pointer transition"
+                  >
+                    + Add Reply
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -440,24 +505,49 @@ function FlowNodeBranch({
       {buttons.length > 0 && (
         <div className="w-full mt-2 flex flex-wrap justify-center gap-6">
           {buttons.map((btn) => {
-            const childPath = [...path, btn.id];
+            const replies = Array.isArray(btn.replies) ? btn.replies : [];
             return (
-              <div key={btn.id} className="flex flex-col items-center min-w-[280px] max-w-md flex-1">
-                <FlowArrowConnector label={`Click: ${btn.label}`} dashed={!btn.child} />
+              <div key={btn.id} className="flex flex-col items-center min-w-[280px] flex-1">
+                <FlowArrowConnector label={`Click: ${btn.label}`} dashed={replies.length === 0} />
 
-                {btn.child ? (
-                  <FlowNodeBranch
-                    node={btn.child}
-                    path={childPath}
-                    parentButtonLabel={btn.label}
-                    onEditNode={onEditNode}
-                    onDeleteNode={onDeleteNode}
-                    onOpenButtonModal={onOpenButtonModal}
-                  />
+                {replies.length > 0 ? (
+                  <div className="flex flex-col items-center gap-4 w-full">
+                    <div className="flex flex-wrap justify-center gap-4 w-full">
+                      {replies.map((replyNode, rIdx) => {
+                        const replyPath = [...path, { btnId: btn.id, replyIndex: rIdx }];
+                        return (
+                          <div key={replyNode.id || rIdx} className="flex flex-col items-center">
+                            <FlowNodeBranch
+                              node={replyNode}
+                              path={replyPath}
+                              parentButtonLabel={
+                                replies.length > 1 ? `${btn.label} #${rIdx + 1}` : btn.label
+                              }
+                              onEditNode={(p, lbl) => onEditNode(p, lbl)}
+                              onDeleteNode={onDeleteNode}
+                              onOpenButtonModal={onOpenButtonModal}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenButtonModal([...path, { btnId: btn.id, replyIndex: -1 }], 'add', btn.label)
+                      }
+                      className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-dashed border-emerald-300 text-[11px] font-semibold shadow-2xs flex items-center gap-1 cursor-pointer transition"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>+ Add Reply for &quot;{btn.label}&quot;</span>
+                    </button>
+                  </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => onOpenButtonModal(childPath, btn.label)}
+                    onClick={() =>
+                      onOpenButtonModal([...path, { btnId: btn.id, replyIndex: -1 }], 'add', btn.label)
+                    }
                     className="px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-dashed border-emerald-300 text-xs font-semibold shadow-2xs flex items-center gap-1.5 cursor-pointer transition"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -500,7 +590,7 @@ export default function BotFlowView({ onTabChange }) {
             Array.isArray(tree.triggers) && tree.triggers.length > 0
               ? tree.triggers
               : DEFAULT_TRIGGERS,
-          rootNode: tree.rootNode || null
+          rootNode: normalizeTreeNode(tree.rootNode || null)
         });
       }
     } catch (err) {
@@ -529,8 +619,8 @@ export default function BotFlowView({ onTabChange }) {
 
   const handleModalSubmit = async (submittedNode) => {
     if (!modalTarget) return;
-    const { path } = modalTarget;
-    const nextRoot = updateNodeInTree(cloneNode(flowTree.rootNode), path, () => submittedNode);
+    const { path, mode } = modalTarget;
+    const nextRoot = updateNodeInTree(cloneNode(flowTree.rootNode), path, mode, submittedNode);
     const nextTree = { ...flowTree, rootNode: nextRoot };
     setFlowTree(nextTree);
     setModalTarget(null);
@@ -543,7 +633,7 @@ export default function BotFlowView({ onTabChange }) {
     const nextRoot =
       path.length === 0
         ? null
-        : updateNodeInTree(cloneNode(flowTree.rootNode), path, () => null);
+        : updateNodeInTree(cloneNode(flowTree.rootNode), path, 'edit', null);
     const nextTree = { ...flowTree, rootNode: nextRoot };
     setFlowTree(nextTree);
     await persistTree(nextTree, 'Message block deleted.');
@@ -574,7 +664,10 @@ export default function BotFlowView({ onTabChange }) {
     );
   }
 
-  const editingNode = modalTarget ? getNodeAtPath(flowTree.rootNode, modalTarget.path) : null;
+  const editingNode =
+    modalTarget && modalTarget.mode === 'edit'
+      ? getNodeAtPath(flowTree.rootNode, modalTarget.path)
+      : null;
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
@@ -667,7 +760,7 @@ export default function BotFlowView({ onTabChange }) {
         {!flowTree.rootNode ? (
           <button
             type="button"
-            onClick={() => setModalTarget({ path: [], parentLabel: null })}
+            onClick={() => setModalTarget({ path: [], mode: 'add', parentLabel: null })}
             className="px-7 py-4 rounded-2xl bg-white hover:bg-emerald-50 border-2 border-dashed border-emerald-400 text-emerald-800 shadow-sm flex flex-col items-center gap-1.5 cursor-pointer transition"
           >
             <span className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs">
@@ -683,9 +776,11 @@ export default function BotFlowView({ onTabChange }) {
             node={flowTree.rootNode}
             path={[]}
             parentButtonLabel={null}
-            onEditNode={(path, parentLabel) => setModalTarget({ path, parentLabel })}
+            onEditNode={(path, parentLabel) => setModalTarget({ path, mode: 'edit', parentLabel })}
             onDeleteNode={handleDeleteNode}
-            onOpenButtonModal={(path, parentLabel) => setModalTarget({ path, parentLabel })}
+            onOpenButtonModal={(path, mode, parentLabel) =>
+              setModalTarget({ path, mode, parentLabel })
+            }
           />
         )}
       </div>
@@ -695,7 +790,9 @@ export default function BotFlowView({ onTabChange }) {
         <FloatingTemplateModal
           title={
             modalTarget.parentLabel
-              ? `Reply When "${modalTarget.parentLabel}" Is Clicked`
+              ? modalTarget.mode === 'add'
+                ? `Add Reply When "${modalTarget.parentLabel}" Is Clicked`
+                : `Edit Reply for "${modalTarget.parentLabel}"`
               : 'Configure Welcome Message (On Hii / Hello)'
           }
           initialNode={editingNode}
