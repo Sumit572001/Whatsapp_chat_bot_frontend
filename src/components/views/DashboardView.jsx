@@ -8,12 +8,16 @@ import {
   ArrowUpRight, 
   CheckCircle2, 
   Clock, 
+  PhoneCall,
   ShieldCheck,
   Building
 } from 'lucide-react';
 import StatCard from '../StatCard';
 
-export default function DashboardView({ stats, projects, tickets, onTabChange }) {
+export default function DashboardView({ stats, projects, tickets = [], onTabChange, onSelectTicket }) {
+  const pendingCallbacks = Array.isArray(tickets)
+    ? tickets.filter((t) => t.category === 'Callback Request' && t.status === 'Open')
+    : [];
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
       {/* Top Banner */}
@@ -41,6 +45,62 @@ export default function DashboardView({ stats, projects, tickets, onTabChange })
           </button>
         </div>
       </div>
+
+      {/* Pending Callback Requests Alert */}
+      {pendingCallbacks.length > 0 && (
+        <div className="p-5 rounded-2xl bg-rose-50 border border-rose-200 shadow-xs space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+                <PhoneCall className="w-4 h-4 animate-pulse" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-rose-950">
+                  Pending Callback Requests ({pendingCallbacks.length})
+                </h3>
+                <p className="text-xs text-rose-700">
+                  Customers clicked &quot;Request for Callback&quot; on WhatsApp and are waiting for a call.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onTabChange('tickets')}
+              className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer shrink-0"
+            >
+              Open All Callbacks
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {pendingCallbacks.slice(0, 6).map((cb) => (
+              <div
+                key={cb.id}
+                className="p-3 rounded-xl bg-white border border-rose-200 flex items-center justify-between gap-3 shadow-2xs"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {cb.customer_name || 'Customer'}
+                  </p>
+                  <p className="text-[11px] font-mono text-emerald-700 font-semibold">
+                    📞 {cb.phone}
+                  </p>
+                  <p className="text-[10px] text-slate-400">
+                    #{cb.ticket_number} • {new Date(cb.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => (onSelectTicket ? onSelectTicket(cb.id) : onTabChange('tickets'))}
+                  className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer shrink-0"
+                >
+                  View &amp; Call
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

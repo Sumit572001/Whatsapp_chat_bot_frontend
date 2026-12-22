@@ -1,22 +1,28 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   LifeBuoy, 
-  CheckCircle2, 
-  Clock, 
-  AlertCircle, 
-  Send, 
-  MessageSquare,
+  PhoneCall,
   Search
 } from 'lucide-react';
 import { api } from '../../services/api';
 
-export default function TicketsView({ tickets, onRefresh }) {
+export default function TicketsView({ tickets, onRefresh, selectedTicketId = null }) {
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
   const [notifyCustomer, setNotifyCustomer] = useState(true);
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [updating, setUpdating] = useState(false);
+
+  useEffect(() => {
+    if (!selectedTicketId || !Array.isArray(tickets)) return;
+    const match = tickets.find((t) => t.id === selectedTicketId);
+    if (match) {
+      setSelectedTicket(match);
+      setResolutionNotes(match.resolution_notes || '');
+      setFilterStatus('ALL');
+    }
+  }, [selectedTicketId, tickets]);
 
   const handleUpdateStatus = async (status) => {
     if (!selectedTicket) return;
@@ -33,8 +39,17 @@ export default function TicketsView({ tickets, onRefresh }) {
     }
   };
 
+  const openCallbacksCount = tickets.filter(
+    (t) => t.category === 'Callback Request' && t.status === 'Open'
+  ).length;
+
   const filteredTickets = tickets.filter(t => {
-    const matchesStatus = filterStatus === 'ALL' || t.status === filterStatus;
+    const matchesStatus =
+      filterStatus === 'ALL'
+        ? true
+        : filterStatus === 'Callbacks'
+        ? t.category === 'Callback Request'
+        : t.status === filterStatus;
     const matchesSearch = 
       t.ticket_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (t.customer_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -58,18 +73,25 @@ export default function TicketsView({ tickets, onRefresh }) {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-2">
-          {['ALL', 'Open', 'In Progress', 'Resolved'].map((st) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {['ALL', 'Callbacks', 'Open', 'In Progress', 'Resolved'].map((st) => (
             <button
               key={st}
               onClick={() => setFilterStatus(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
                 filterStatus === st
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+                  ? st === 'Callbacks'
+                    ? 'bg-rose-50 text-rose-700 border border-rose-300'
+                    : 'bg-emerald-50 text-emerald-800 border border-emerald-300'
                   : 'bg-stone-100 text-slate-600 hover:text-slate-900 border border-stone-200'
               }`}
             >
-              {st}
+              <span>{st === 'Callbacks' ? '📞 Callbacks' : st}</span>
+              {st === 'Callbacks' && openCallbacksCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px]">
+                  {openCallbacksCount}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -108,8 +130,14 @@ export default function TicketsView({ tickets, onRefresh }) {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono text-xs font-bold text-emerald-700">#{t.ticket_number}</span>
+                        {t.category === 'Callback Request' && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1">
+                            <PhoneCall className="w-2.5 h-2.5" />
+                            <span>Callback Request</span>
+                          </span>
+                        )}
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           t.status === 'Resolved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
                           t.status === 'In Progress' ? 'bg-blue-50 text-blue-800 border border-blue-200' :
@@ -157,9 +185,20 @@ export default function TicketsView({ tickets, onRefresh }) {
                   <span className="text-slate-500">Customer:</span>
                   <span className="font-semibold text-slate-900">{selectedTicket.customer_name}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between items-center">
                   <span className="text-slate-500">WhatsApp Phone:</span>
-                  <span className="font-mono text-emerald-700">{selectedTicket.phone}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-emerald-700">{selectedTicket.phone}</span>
+                    {selectedTicket.phone && (
+                      <a
+                        href={`tel:${selectedTicket.phone}`}
+                        className="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold flex items-center gap-1 transition"
+                      >
+                        <PhoneCall className="w-2.5 h-2.5" />
+                        <span>Call</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Related Project:</span>

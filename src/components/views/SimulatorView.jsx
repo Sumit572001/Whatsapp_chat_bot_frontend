@@ -14,6 +14,8 @@ import {
   Smile
 } from 'lucide-react';
 import { api } from '../../services/api';
+import ImageCarousel from '../ImageCarousel';
+import NyatiLogo from '../NyatiLogo';
 
 export default function SimulatorView({ onEventOccurred }) {
   const [messages, setMessages] = useState([]);
@@ -202,8 +204,8 @@ export default function SimulatorView({ onEventOccurred }) {
             {/* WhatsApp App Header */}
             <div className="bg-[#075E54] text-white px-4 py-3 flex items-center justify-between shadow-md shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white text-[#075E54] flex items-center justify-center font-bold text-sm shadow-inner relative">
-                  <Building2 className="w-5 h-5 text-emerald-700" />
+                <div className="relative shrink-0">
+                  <NyatiLogo sizeClass="w-10 h-10" className="shadow-inner border-white/60" />
                   <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></span>
                 </div>
                 <div>
@@ -261,7 +263,10 @@ export default function SimulatorView({ onEventOccurred }) {
                   const buttons = Array.isArray(parsedPayload?.buttons) ? parsedPayload.buttons : [];
                   const sections = Array.isArray(parsedPayload?.sections) ? parsedPayload.sections : [];
                   const cards = Array.isArray(parsedPayload?.cards) ? parsedPayload.cards : [];
-                  const mediaUrl = parsedPayload?.mediaUrl || parsedPayload?.imageUrl;
+                  const fallbackSingleMedia = parsedPayload?.mediaUrl || parsedPayload?.imageUrl;
+                  const mediaUrls = Array.isArray(parsedPayload?.mediaUrls) && parsedPayload.mediaUrls.length > 0
+                    ? parsedPayload.mediaUrls.filter(Boolean)
+                    : (fallbackSingleMedia ? [fallbackSingleMedia] : []);
 
                   return (
                     <div
@@ -275,17 +280,14 @@ export default function SimulatorView({ onEventOccurred }) {
                             : 'bg-white text-slate-900 rounded-2xl rounded-tl-sm shadow-xs border border-stone-200 overflow-hidden'
                         }`}
                       >
-                        {/* Media Photo Attachment (e.g. Project / Development Photo) */}
-                        {mediaUrl && (
-                          <div className="-mx-3 -mt-3 mb-2.5 overflow-hidden rounded-t-2xl border-b border-stone-200">
-                            <img
-                              src={mediaUrl}
-                              alt="WhatsApp Media Attachment"
-                              className="w-full h-44 object-cover"
-                              onError={(e) => { e.target.style.display = 'none'; }}
-                            />
-                          </div>
-                        )}
+                        {/* Media Photo Attachment(s) — Single Image Horizontal Swipe Carousel */}
+                        <ImageCarousel
+                          images={mediaUrls}
+                          heightClass="h-44"
+                          wrapperClassName="-mx-3 -mt-3 mb-2.5 overflow-hidden rounded-t-2xl border-b border-stone-200"
+                          altPrefix="WhatsApp Media"
+                          hideOnError
+                        />
 
                         {/* Text Content */}
                         <div className="whitespace-pre-wrap font-sans">

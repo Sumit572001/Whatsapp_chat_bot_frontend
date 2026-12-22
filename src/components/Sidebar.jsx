@@ -30,7 +30,15 @@ const navItems = [
   { id: 'settings', label: 'Meta API & Config', icon: Settings, badge: null },
 ];
 
-export default function Sidebar({ activeTab, onTabChange, stats, authUser, onLogout }) {
+export default function Sidebar({
+  activeTab,
+  onTabChange,
+  stats,
+  openCallbacksCount = 0,
+  authUser,
+  onLogout
+}) {
+  const openTicketsCount = Number(stats?.openTickets || 0);
   return (
     <aside className="w-72 border-r border-stone-200 bg-[#F8F9F7] flex flex-col justify-between p-4 shrink-0 h-full overflow-y-auto select-none sticky top-0">
       <div className="space-y-6">
@@ -54,6 +62,22 @@ export default function Sidebar({ activeTab, onTabChange, stats, authUser, onLog
                     <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-700' : 'text-slate-500'}`} />
                     <span className="whitespace-nowrap truncate">{item.label}</span>
                   </div>
+                  {item.id === 'tickets' && (openCallbacksCount > 0 || openTicketsCount > 0) && (
+                    <span
+                      className={`ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                        openCallbacksCount > 0
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-amber-100 text-amber-800 border border-amber-300'
+                      }`}
+                      title={
+                        openCallbacksCount > 0
+                          ? `${openCallbacksCount} pending callback request(s)`
+                          : `${openTicketsCount} open ticket(s)`
+                      }
+                    >
+                      {openCallbacksCount > 0 ? `📞 ${openCallbacksCount}` : openTicketsCount}
+                    </span>
+                  )}
                 </button>
               );
             })}

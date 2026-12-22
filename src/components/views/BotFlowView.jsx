@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-react';
 import { api } from '../../services/api';
+import ImageCarousel from '../ImageCarousel';
 
 const DEFAULT_TRIGGERS = ['hi', 'hii', 'hello', 'hey', 'namaste', 'start', 'menu'];
 
@@ -25,10 +26,21 @@ function cloneNode(node) {
   return node ? JSON.parse(JSON.stringify(node)) : null;
 }
 
+function getNodeImages(node) {
+  if (!node) return [];
+  if (Array.isArray(node.mediaUrls) && node.mediaUrls.length > 0) {
+    return node.mediaUrls.filter(Boolean);
+  }
+  return node.mediaUrl ? [node.mediaUrl] : [];
+}
+
 function normalizeTreeNode(node) {
   if (!node || typeof node !== 'object') return null;
+  const mediaUrls = getNodeImages(node);
   return {
     ...node,
+    mediaUrl: mediaUrls[0] || '',
+    mediaUrls,
     buttons: (Array.isArray(node.buttons) ? node.buttons : []).map((btn) => {
       const rawReplies = Array.isArray(btn.replies)
         ? btn.replies
@@ -141,7 +153,7 @@ function FloatingTemplateModal({
   onCancel,
   onSubmit
 }) {
-  const [mediaUrl, setMediaUrl] = useState(initialNode?.mediaUrl || '');
+  const [mediaUrls, setMediaUrls] = useState(() => getNodeImages(initialNode));
   const [message, setMessage] = useState(initialNode?.message || '');
   const [buttons, setButtons] = useState(() =>
     Array.isArray(initialNode?.buttons)
@@ -152,25 +164,33 @@ function FloatingTemplateModal({
   const [error, setError] = useState('');
 
   const handlePhotoUpload = async (e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []);
     e.target.value = '';
-    if (!file) return;
+    if (files.length === 0) return;
     setUploading(true);
     setError('');
     try {
-      const formData = new FormData();
-      formData.append('photo', file);
-      const res = await api.uploadBotFlowPhoto(formData);
-      if (res?.success && res.url) {
-        setMediaUrl(res.url);
-      } else {
-        setError(res?.error || 'Photo upload failed.');
+      const uploadedUrls = [];
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append('photo', file);
+        const res = await api.uploadBotFlowPhoto(formData);
+        if (res?.success && res.url) {
+          uploadedUrls.push(res.url);
+        } else {
+          throw new Error(res?.error || `Failed to upload ${file.name}`);
+        }
       }
+      setMediaUrls((prev) => [...prev, ...uploadedUrls]);
     } catch (err) {
       setError(err.response?.data?.error || err.message || 'Photo upload failed.');
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleRemoveImage = (idx) => {
+    setMediaUrls((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleAddButton = () => {
@@ -198,8 +218,8 @@ function FloatingTemplateModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!message.trim() && !mediaUrl) {
-      setError('Please enter a message or upload an image before submitting.');
+    if (!message.trim() && mediaUrls.length === 0) {
+      setError('Please enter a message or upload at least one image before submitting.');
       return;
     }
 
@@ -213,7 +233,8 @@ function FloatingTemplateModal({
 
     onSubmit({
       id: initialNode?.id || createId('node'),
-      mediaUrl,
+      mediaUrl: mediaUrls[0] || '',
+      mediaUrls,
       message: message.trim(),
       buttons: cleanButtons
     });
@@ -249,61 +270,67 @@ function FloatingTemplateModal({
             </div>
           )}
 
-          {/* 1. Image Upload Section */}
-          <div className="space-y-2 p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200">
-            <div className="flex items-center justify-between">
+          {/* 1. Multiple Images Upload Section */}
+          <div className="space-y-2.5 p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200">
+            <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                 <ImageIcon className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Image (Optional)</span>
+                <span>Images ({mediaUrls.length} uploaded • Optional)</span>
               </label>
-              {mediaUrl && (
+              {mediaUrls.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setMediaUrl('')}
+                  onClick={() => setMediaUrls([])}
                   className="text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
                 >
-                  Remove Photo
+                  Remove All
                 </button>
               )}
             </div>
 
-            {mediaUrl ? (
-              <div className="flex items-center gap-3 p-2 bg-white rounded-xl border border-emerald-200">
-                <img
-                  src={mediaUrl}
-                  alt="Uploaded Preview"
-                  className="w-16 h-16 rounded-lg object-cover border border-stone-200 shrink-0"
-                />
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <p className="text-[11px] font-semibold text-emerald-800">
-                    Image ready for WhatsApp message
-                  </p>
-                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-100 text-slate-700 text-[11px] font-semibold border border-stone-200 cursor-pointer">
-                    <Upload className="w-3 h-3" />
-                    <span>{uploading ? 'Uploading...' : 'Change Image'}</span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      onChange={handlePhotoUpload}
-                      disabled={uploading}
-                      className="hidden"
+            {mediaUrls.length > 0 && (
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {mediaUrls.map((url, idx) => (
+                  <div
+                    key={`${url}-${idx}`}
+                    className="relative group rounded-xl overflow-hidden border border-emerald-200 bg-white aspect-square"
+                  >
+                    <img
+                      src={url}
+                      alt={`Uploaded ${idx + 1}`}
+                      className="w-full h-full object-cover"
                     />
-                  </label>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(idx)}
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/75 hover:bg-red-600 text-white flex items-center justify-center cursor-pointer transition"
+                      title="Remove image"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
               </div>
-            ) : (
-              <label className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-white hover:bg-emerald-50/70 border border-dashed border-emerald-300 text-xs font-semibold text-emerald-800 cursor-pointer transition">
-                <Upload className="w-4 h-4 text-emerald-700" />
-                <span>{uploading ? 'Uploading image...' : 'Click to Upload Image (.jpg, .png, .webp)'}</span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  onChange={handlePhotoUpload}
-                  disabled={uploading}
-                  className="hidden"
-                />
-              </label>
             )}
+
+            <label className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white hover:bg-emerald-50/70 border border-dashed border-emerald-300 text-xs font-semibold text-emerald-800 cursor-pointer transition">
+              <Upload className="w-4 h-4 text-emerald-700" />
+              <span>
+                {uploading
+                  ? 'Uploading image(s)...'
+                  : mediaUrls.length > 0
+                  ? '+ Add More Images (.jpg, .jpeg, .png, .webp)'
+                  : 'Click to Upload Image(s) (.jpg, .jpeg, .png, .webp)'}
+              </span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                multiple
+                onChange={handlePhotoUpload}
+                disabled={uploading}
+                className="hidden"
+              />
+            </label>
           </div>
 
           {/* 2. Message Section */}
@@ -434,16 +461,13 @@ function FlowNodeBranch({
           </div>
         </div>
 
-        {/* Image Preview (if uploaded) */}
-        {node.mediaUrl && (
-          <div className="w-full h-40 bg-stone-100 border-b border-stone-200 overflow-hidden">
-            <img
-              src={node.mediaUrl}
-              alt="Message Attachment"
-              className="w-full h-full object-cover"
-            />
-          </div>
-        )}
+        {/* Single-Image Horizontal Swipe Carousel (1 image visible at a time) */}
+        <ImageCarousel
+          images={getNodeImages(node)}
+          heightClass="h-40"
+          wrapperClassName="border-b border-stone-200"
+          altPrefix="Message Attachment"
+        />
 
         {/* Message Body */}
         <div className="p-4 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">

@@ -12,6 +12,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { api } from '../../services/api';
+import ImageCarousel from '../ImageCarousel';
 
 export default function LiveChatView({ onEventOccurred }) {
   const [conversations, setConversations] = useState([]);
@@ -266,25 +267,27 @@ export default function LiveChatView({ onEventOccurred }) {
                       }`}
                     >
                       {(() => {
-                        let mediaUrl = null;
+                        let mediaUrls = [];
                         let buttons = null;
                         try {
-                          const parsed = m.raw_payload ? JSON.parse(m.raw_payload) : null;
-                          mediaUrl = parsed?.mediaUrl || parsed?.imageUrl;
+                          const parsed = typeof m.raw_payload === 'string'
+                            ? JSON.parse(m.raw_payload)
+                            : m.raw_payload;
+                          const fallbackSingle = parsed?.mediaUrl || parsed?.imageUrl;
+                          mediaUrls = Array.isArray(parsed?.mediaUrls) && parsed.mediaUrls.length > 0
+                            ? parsed.mediaUrls.filter(Boolean)
+                            : (fallbackSingle ? [fallbackSingle] : []);
                           buttons = parsed?.buttons;
                         } catch (e) {}
                         return (
                           <>
-                            {mediaUrl && (
-                              <div className="-mx-3.5 -mt-3.5 mb-2.5 overflow-hidden rounded-t-xl border-b border-stone-200/60">
-                                <img
-                                  src={mediaUrl}
-                                  alt="Attached Media"
-                                  className="w-full h-44 object-cover"
-                                  onError={(e) => { e.target.style.display = 'none'; }}
-                                />
-                              </div>
-                            )}
+                            <ImageCarousel
+                              images={mediaUrls}
+                              heightClass="h-44"
+                              wrapperClassName="-mx-3.5 -mt-3.5 mb-2.5 overflow-hidden rounded-t-xl border-b border-stone-200/60"
+                              altPrefix="Attached Media"
+                              hideOnError
+                            />
                             <div className="whitespace-pre-wrap">{m.message}</div>
                             {buttons && buttons.length > 0 && (
                               <div className="mt-2.5 pt-2 border-t border-stone-200/70 flex flex-col gap-1.5">

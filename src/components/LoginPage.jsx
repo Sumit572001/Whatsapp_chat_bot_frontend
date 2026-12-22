@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Building2,
   User,
   Lock,
   Eye,
@@ -10,6 +9,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
+import NyatiLogo from './NyatiLogo';
 
 export default function LoginPage({ onLoginSuccess }) {
   const [userId, setUserId] = useState('');
@@ -68,9 +68,7 @@ export default function LoginPage({ onLoginSuccess }) {
       <div className="relative z-10 w-full max-w-md rounded-3xl bg-white/95 backdrop-blur-2xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.65)] border border-white/25 p-8 sm:p-10 space-y-6">
         <div className="space-y-2">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#0B3B75] to-[#1D63B8] flex items-center justify-center text-white shadow-md shadow-blue-900/25">
-              <Building2 className="w-5 h-5" />
-            </div>
+            <NyatiLogo sizeClass="w-12 h-12" className="shadow-md border-slate-200" />
             <div>
               <h1 className="text-base font-bold text-slate-900 tracking-tight">Nyati Group</h1>
               <p className="text-[11px] font-medium text-[#0B3B75]">Control Center</p>
