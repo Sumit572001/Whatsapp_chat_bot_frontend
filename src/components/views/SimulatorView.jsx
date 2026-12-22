@@ -13,7 +13,7 @@ import {
   Paperclip,
   Smile
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, resolveMediaUrl } from '../../services/api';
 import ImageCarousel from '../ImageCarousel';
 import NyatiLogo from '../NyatiLogo';
 
@@ -306,7 +306,7 @@ export default function SimulatorView({ onEventOccurred }) {
                                   <div>
                                     {card.mediaUrl ? (
                                       <img
-                                        src={card.mediaUrl}
+                                        src={resolveMediaUrl(card.mediaUrl)}
                                         alt={card.title || 'Project'}
                                         className="w-full h-32 object-cover border-b border-stone-200"
                                         onError={(e) => { e.target.style.display = 'none'; }}

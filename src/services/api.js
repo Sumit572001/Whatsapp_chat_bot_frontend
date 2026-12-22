@@ -101,6 +101,24 @@ export const api = {
   logout: (token) => axios.post(`${API_BASE}/auth/logout`, {}, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data),
 };
 
+// Resolve relative backend media URLs (e.g. /api/bot-flow/media/...) against API_BASE
+// so cross-origin/subpath server builds fetch images from the backend host instead of frontend origin.
+export function resolveMediaUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (/^(https?:|data:|blob:)/i.test(trimmed)) return trimmed;
+
+  const cleanApiBase = String(API_BASE || '/api').replace(/\/+$/, '');
+  if (trimmed.startsWith('/api/')) {
+    return `${cleanApiBase}${trimmed.slice(4)}`;
+  }
+  if (trimmed.startsWith('/')) {
+    return `${cleanApiBase.replace(/\/api$/i, '')}${trimmed}`;
+  }
+  return trimmed;
+}
+
 // WebSocket Real-time subscriber
 export function createWebSocketConnection(onEvent) {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';

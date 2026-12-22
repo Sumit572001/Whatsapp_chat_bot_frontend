@@ -14,7 +14,7 @@ import {
   Upload,
   X
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, resolveMediaUrl } from '../../services/api';
 import ImageCarousel from '../ImageCarousel';
 
 const DEFAULT_TRIGGERS = ['hi', 'hii', 'hello', 'hey', 'namaste', 'start', 'menu'];
@@ -296,7 +296,7 @@ function FloatingTemplateModal({
                     className="relative group rounded-xl overflow-hidden border border-emerald-200 bg-white aspect-square"
                   >
                     <img
-                      src={url}
+                      src={resolveMediaUrl(url)}
                       alt={`Uploaded ${idx + 1}`}
                       className="w-full h-full object-cover"
                     />
@@ -433,9 +433,9 @@ function FlowNodeBranch({
   const buttons = Array.isArray(node.buttons) ? node.buttons : [];
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col items-center shrink-0">
       {/* Message Card (WhatsApp Style Node) */}
-      <div className="w-full max-w-md bg-white rounded-2xl border-2 border-emerald-200 shadow-sm overflow-hidden">
+      <div className="w-[340px] sm:w-[370px] shrink-0 bg-white rounded-2xl border-2 border-emerald-200 shadow-sm overflow-hidden">
         <div className="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold text-emerald-900 truncate">
             {parentButtonLabel ? `Reply on "${parentButtonLabel}"` : 'Welcome Reply (On Hii / Hello)'}
@@ -464,9 +464,10 @@ function FlowNodeBranch({
         {/* Single-Image Horizontal Swipe Carousel (1 image visible at a time) */}
         <ImageCarousel
           images={getNodeImages(node)}
-          heightClass="h-40"
+          heightClass="h-48"
           wrapperClassName="border-b border-stone-200"
           altPrefix="Message Attachment"
+          fit="contain"
         />
 
         {/* Message Body */}
@@ -527,20 +528,20 @@ function FlowNodeBranch({
 
       {/* Outgoing Branches with Connecting Arrows for Buttons */}
       {buttons.length > 0 && (
-        <div className="w-full mt-2 flex flex-wrap justify-center gap-6">
+        <div className="mt-2 flex flex-nowrap justify-center items-start gap-8">
           {buttons.map((btn) => {
             const replies = Array.isArray(btn.replies) ? btn.replies : [];
             return (
-              <div key={btn.id} className="flex flex-col items-center min-w-[280px] flex-1">
+              <div key={btn.id} className="flex flex-col items-center shrink-0">
                 <FlowArrowConnector label={`Click: ${btn.label}`} dashed={replies.length === 0} />
 
                 {replies.length > 0 ? (
-                  <div className="flex flex-col items-center gap-4 w-full">
-                    <div className="flex flex-wrap justify-center gap-4 w-full">
+                  <div className="flex flex-col items-center gap-4">
+                    <div className="flex flex-nowrap justify-center items-start gap-6">
                       {replies.map((replyNode, rIdx) => {
                         const replyPath = [...path, { btnId: btn.id, replyIndex: rIdx }];
                         return (
-                          <div key={replyNode.id || rIdx} className="flex flex-col items-center">
+                          <div key={replyNode.id || rIdx} className="flex flex-col items-center shrink-0">
                             <FlowNodeBranch
                               node={replyNode}
                               path={replyPath}
@@ -694,7 +695,7 @@ export default function BotFlowView({ onTabChange }) {
       : null;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16">
+    <div className="space-y-6 w-full max-w-[1440px] mx-auto pb-16">
       {/* Top Bar */}
       <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -754,7 +755,8 @@ export default function BotFlowView({ onTabChange }) {
       )}
 
       {/* Single Flowchart Workspace Canvas */}
-      <div className="bg-[#EFEAE2]/60 rounded-2xl border border-stone-200 p-6 sm:p-8 min-h-[520px] flex flex-col items-center overflow-x-auto">
+      <div className="bg-[#EFEAE2]/60 rounded-2xl border border-stone-200 p-6 sm:p-8 min-h-[520px] overflow-x-auto">
+        <div className="w-max min-w-full flex flex-col items-center px-4">
         {/* Entry Trigger Box */}
         <div className="bg-slate-900 text-white px-6 py-3 rounded-full shadow-md flex flex-col items-center gap-1">
           <span className="text-xs font-bold tracking-wide">
@@ -807,6 +809,7 @@ export default function BotFlowView({ onTabChange }) {
             }
           />
         )}
+        </div>
       </div>
 
       {/* Floating Template Modal */}

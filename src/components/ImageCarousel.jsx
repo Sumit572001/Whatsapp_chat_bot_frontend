@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
+import { resolveMediaUrl } from '../services/api';
 
 /**
  * Single-image horizontal swipeable/scrollable carousel slider.
@@ -7,26 +8,55 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
  */
 export default function ImageCarousel({
   images = [],
-  heightClass = 'h-44',
+  heightClass = 'h-48',
   wrapperClassName = '',
   altPrefix = 'Attachment',
-  hideOnError = false
+  hideOnError = false,
+  fit = 'contain'
 }) {
-  const list = Array.isArray(images) ? images.filter(Boolean) : [];
+  const list = Array.isArray(images)
+    ? images.map((u) => resolveMediaUrl(u)).filter(Boolean)
+    : [];
   const trackRef = useRef(null);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [failedIndices, setFailedIndices] = useState({});
+
+  const listKey = list.join('|');
+  useEffect(() => {
+    setFailedIndices({});
+    setActiveIdx(0);
+    if (trackRef.current) {
+      trackRef.current.scrollTo({ left: 0 });
+    }
+  }, [listKey]);
 
   if (list.length === 0) return null;
 
+  const fitClass = fit === 'cover' ? 'object-cover' : 'object-contain';
+
+  const markFailed = (idx, e) => {
+    if (hideOnError && e?.target) {
+      e.target.style.display = 'none';
+    }
+    setFailedIndices((prev) => ({ ...prev, [idx]: true }));
+  };
+
   if (list.length === 1) {
     return (
-      <div className={`w-full ${heightClass} bg-stone-100 overflow-hidden ${wrapperClassName}`}>
-        <img
-          src={list[0]}
-          alt={altPrefix}
-          className="w-full h-full object-cover"
-          onError={hideOnError ? (e) => { e.target.style.display = 'none'; } : undefined}
-        />
+      <div className={`w-full ${heightClass} bg-stone-50 overflow-hidden flex items-center justify-center ${wrapperClassName}`}>
+        {failedIndices[0] ? (
+          <div className="flex flex-col items-center gap-1 text-slate-400 text-[11px] px-4 text-center">
+            <ImageOff className="w-5 h-5" />
+            <span>Image unavailable</span>
+          </div>
+        ) : (
+          <img
+            src={list[0]}
+            alt={altPrefix}
+            className={`w-full h-full ${fitClass}`}
+            onError={(e) => markFailed(0, e)}
+          />
+        )}
       </div>
     );
   }
@@ -56,21 +86,31 @@ export default function ImageCarousel({
   };
 
   return (
-    <div className={`relative w-full ${heightClass} bg-stone-100 overflow-hidden group ${wrapperClassName}`}>
+    <div className={`relative w-full ${heightClass} bg-stone-50 overflow-hidden group ${wrapperClassName}`}>
       <div
         ref={trackRef}
         onScroll={handleScroll}
         className="w-full h-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
       >
         {list.map((url, idx) => (
-          <div key={`${url}-${idx}`} className="w-full h-full shrink-0 snap-center">
-            <img
-              src={url}
-              alt={`${altPrefix} ${idx + 1}`}
-              className="w-full h-full object-cover select-none"
-              draggable={false}
-              onError={hideOnError ? (e) => { e.target.style.display = 'none'; } : undefined}
-            />
+          <div
+            key={`${url}-${idx}`}
+            className="w-full h-full shrink-0 snap-center flex items-center justify-center bg-stone-50"
+          >
+            {failedIndices[idx] ? (
+              <div className="flex flex-col items-center gap-1 text-slate-400 text-[11px] px-4 text-center">
+                <ImageOff className="w-5 h-5" />
+                <span>Image {idx + 1} unavailable</span>
+              </div>
+            ) : (
+              <img
+                src={url}
+                alt={`${altPrefix} ${idx + 1}`}
+                className={`w-full h-full ${fitClass} select-none`}
+                draggable={false}
+                onError={(e) => markFailed(idx, e)}
+              />
+            )}
           </div>
         ))}
       </div>
