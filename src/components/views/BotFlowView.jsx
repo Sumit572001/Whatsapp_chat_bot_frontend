@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowDown,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Crosshair,
   Edit3,
   Image as ImageIcon,
   MessageSquare,
@@ -599,10 +602,34 @@ export default function BotFlowView({ onTabChange }) {
 
   // Floating Window state: { path: string[], parentLabel: string | null } | null
   const [modalTarget, setModalTarget] = useState(null);
+  const canvasRef = useRef(null);
+  const hasAutoCenteredRef = useRef(false);
+  const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0 });
+
+  const centerFlowCanvas = (smooth = false) => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const targetLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+    el.scrollTo({ left: targetLeft, behavior: smooth ? 'smooth' : 'auto' });
+  };
+
+  const scrollCanvasBy = (delta) => {
+    const el = canvasRef.current;
+    if (!el) return;
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     loadFlow();
   }, []);
+
+  useEffect(() => {
+    if (!loading && flowTree.rootNode && !hasAutoCenteredRef.current) {
+      hasAutoCenteredRef.current = true;
+      const raf = requestAnimationFrame(() => centerFlowCanvas(false));
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [loading, flowTree.rootNode]);
 
   const loadFlow = async () => {
     try {
@@ -754,8 +781,63 @@ export default function BotFlowView({ onTabChange }) {
         </div>
       )}
 
+      {/* Top Navigation Helper Bar for Wide Flowcharts */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-white border border-stone-200 shadow-2xs text-xs">
+        <span className="text-slate-500">
+          Tip: Wide flowcharts ke liye buttons use karein ya background drag karke left/right scroll karein.
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => scrollCanvasBy(-420)}
+            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer transition"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Left</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => centerFlowCanvas(true)}
+            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold flex items-center gap-1 cursor-pointer transition"
+          >
+            <Crosshair className="w-3.5 h-3.5" />
+            <span>Center Start</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollCanvasBy(420)}
+            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer transition"
+          >
+            <span>Right</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
       {/* Single Flowchart Workspace Canvas */}
-      <div className="bg-[#EFEAE2]/60 rounded-2xl border border-stone-200 p-6 sm:p-8 min-h-[520px] overflow-x-auto">
+      <div
+        ref={canvasRef}
+        onMouseDown={(e) => {
+          if (e.target.closest('button, input, textarea, a, label, img')) return;
+          const el = canvasRef.current;
+          if (!el) return;
+          dragStateRef.current = {
+            active: true,
+            startX: e.pageX,
+            startScrollLeft: el.scrollLeft
+          };
+        }}
+        onMouseMove={(e) => {
+          const st = dragStateRef.current;
+          const el = canvasRef.current;
+          if (!st.active || !el) return;
+          e.preventDefault();
+          el.scrollLeft = st.startScrollLeft - (e.pageX - st.startX);
+        }}
+        onMouseUp={() => { dragStateRef.current.active = false; }}
+        onMouseLeave={() => { dragStateRef.current.active = false; }}
+        className="bg-[#EFEAE2]/60 rounded-2xl border border-stone-200 p-6 sm:p-8 min-h-[520px] overflow-x-auto cursor-grab active:cursor-grabbing"
+      >
         <div className="w-max min-w-full flex flex-col items-center px-4">
         {/* Entry Trigger Box */}
         <div className="bg-slate-900 text-white px-6 py-3 rounded-full shadow-md flex flex-col items-center gap-1">
