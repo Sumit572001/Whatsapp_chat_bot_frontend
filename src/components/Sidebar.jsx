@@ -12,6 +12,7 @@ import {
   CalendarDays,
   Bot,
   LogOut,
+  PhoneCall,
   Workflow
 } from 'lucide-react';
 
@@ -25,6 +26,7 @@ const navItems = [
   { id: 'festivals', label: 'Festival Wishes Calendar', icon: CalendarDays, badge: 'AI Auto' },
   { id: 'projects', label: 'Our Projects', icon: Building2, badge: null },
   { id: 'tickets', label: 'Queries & Complaints', icon: LifeBuoy, badge: null },
+  { id: 'callback', label: 'Call Back', icon: PhoneCall, badge: null },
   { id: 'knowledge', label: 'AI Knowledge Base', icon: BookOpen, badge: 'RAG' },
   { id: 'oliver', label: 'Oliver AI Studio', icon: Bot, badge: 'Oliver' },
   { id: 'settings', label: 'Meta API & Config', icon: Settings, badge: null },

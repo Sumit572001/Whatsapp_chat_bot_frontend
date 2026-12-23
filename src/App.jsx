@@ -7,6 +7,7 @@ import LiveChatView from './components/views/LiveChatView';
 import SimulatorView from './components/views/SimulatorView';
 import ProjectsView from './components/views/ProjectsView';
 import TicketsView from './components/views/TicketsView';
+import CallbackView from './components/views/CallbackView';
 import KnowledgeBaseView from './components/views/KnowledgeBaseView';
 import SettingsView from './components/views/SettingsView';
 import CampaignsView from './components/views/CampaignsView';
@@ -254,6 +255,8 @@ export default function App() {
               selectedTicketId={selectedTicketId}
             />
           )}
+
+          {activeTab === 'callback' && <CallbackView />}
 
           {activeTab === 'knowledge' && (
             <KnowledgeBaseView

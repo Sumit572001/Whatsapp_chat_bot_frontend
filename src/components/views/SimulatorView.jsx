@@ -13,7 +13,9 @@ import {
   Paperclip,
   Smile,
   RefreshCw,
-  GitFork
+  GitFork,
+  Box,
+  ExternalLink
 } from 'lucide-react';
 import { api, resolveMediaUrl } from '../../services/api';
 import ImageCarousel from '../ImageCarousel';
@@ -304,6 +306,8 @@ export default function SimulatorView({ onEventOccurred }) {
                   const buttons = Array.isArray(parsedPayload?.buttons) ? parsedPayload.buttons : [];
                   const sections = Array.isArray(parsedPayload?.sections) ? parsedPayload.sections : [];
                   const cards = Array.isArray(parsedPayload?.cards) ? parsedPayload.cards : [];
+                  const model3dUrl = parsedPayload?.model3dUrl || '';
+                  const model3dLabel = parsedPayload?.model3dLabel || 'View 3D Model';
                   const fallbackSingleMedia = parsedPayload?.mediaUrl || parsedPayload?.imageUrl;
                   const mediaUrls = Array.isArray(parsedPayload?.mediaUrls) && parsedPayload.mediaUrls.length > 0
                     ? parsedPayload.mediaUrls.filter(Boolean)
@@ -380,6 +384,22 @@ export default function SimulatorView({ onEventOccurred }) {
                                 </div>
                               ))}
                             </div>
+                          </div>
+                        )}
+
+                        {/* 3D Model External Browser Button (if any) */}
+                        {model3dUrl && (
+                          <div className="mt-3 pt-2 border-t border-slate-200">
+                            <a
+                              href={model3dUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-full py-2 px-3 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold text-xs border border-sky-300 flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Box className="w-3.5 h-3.5 text-sky-700" />
+                              <span>{model3dLabel}</span>
+                              <ExternalLink className="w-3 h-3 opacity-75" />
+                            </a>
                           </div>
                         )}
 

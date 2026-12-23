@@ -2,15 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowDown,
+  Box,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Crosshair,
   Edit3,
+  ExternalLink,
   Image as ImageIcon,
   MessageSquare,
   Plus,
-  RotateCcw,
   Save,
   Smartphone,
   Trash2,
@@ -24,6 +25,13 @@ const DEFAULT_TRIGGERS = ['hi', 'hii', 'hello', 'hey', 'namaste', 'start', 'menu
 
 const createId = (prefix = 'id') =>
   `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+function normalizeExternalUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
 
 function cloneNode(node) {
   return node ? JSON.parse(JSON.stringify(node)) : null;
@@ -44,6 +52,8 @@ function normalizeTreeNode(node) {
     ...node,
     mediaUrl: mediaUrls[0] || '',
     mediaUrls,
+    model3dUrl: String(node.model3dUrl || '').trim(),
+    model3dLabel: String(node.model3dLabel || 'View 3D Model').trim() || 'View 3D Model',
     buttons: (Array.isArray(node.buttons) ? node.buttons : []).map((btn) => {
       const rawReplies = Array.isArray(btn.replies)
         ? btn.replies
@@ -158,6 +168,8 @@ function FloatingTemplateModal({
 }) {
   const [mediaUrls, setMediaUrls] = useState(() => getNodeImages(initialNode));
   const [message, setMessage] = useState(initialNode?.message || '');
+  const [model3dUrl, setModel3dUrl] = useState(initialNode?.model3dUrl || '');
+  const [model3dLabel, setModel3dLabel] = useState(initialNode?.model3dLabel || 'View 3D Model');
   const [buttons, setButtons] = useState(() =>
     Array.isArray(initialNode?.buttons)
       ? initialNode.buttons.map((b) => ({ ...b }))
@@ -221,8 +233,9 @@ function FloatingTemplateModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!message.trim() && mediaUrls.length === 0) {
-      setError('Please enter a message or upload at least one image before submitting.');
+    const cleaned3dUrl = normalizeExternalUrl(model3dUrl);
+    if (!message.trim() && mediaUrls.length === 0 && !cleaned3dUrl) {
+      setError('Please enter a message, upload an image, or add a 3D model link before submitting.');
       return;
     }
 
@@ -239,6 +252,8 @@ function FloatingTemplateModal({
       mediaUrl: mediaUrls[0] || '',
       mediaUrls,
       message: message.trim(),
+      model3dUrl: cleaned3dUrl,
+      model3dLabel: String(model3dLabel || 'View 3D Model').trim() || 'View 3D Model',
       buttons: cleanButtons
     });
   };
@@ -348,6 +363,42 @@ function FloatingTemplateModal({
               placeholder="Type the WhatsApp message that will be sent to the customer..."
               className="w-full text-xs p-3 rounded-xl bg-stone-50 border border-stone-200 focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-hidden leading-relaxed"
             />
+          </div>
+
+          {/* 3. 3D Model Link Box (Opens in Customer Browser) */}
+          <div className="space-y-2.5 p-3.5 rounded-xl bg-sky-50/60 border border-sky-200">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <Box className="w-3.5 h-3.5 text-sky-700" />
+                <span>3D Model Link (Opens in Browser • Optional)</span>
+              </label>
+              {model3dUrl && (
+                <button
+                  type="button"
+                  onClick={() => setModel3dUrl('')}
+                  className="text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="space-y-2">
+              <input
+                type="url"
+                value={model3dUrl}
+                onChange={(e) => setModel3dUrl(e.target.value)}
+                placeholder="Paste 3D model / virtual tour link (e.g. https://...)"
+                className="w-full text-xs p-2.5 rounded-lg bg-white border border-sky-200 focus:ring-1 focus:ring-sky-500 outline-hidden"
+              />
+              <input
+                type="text"
+                maxLength={20}
+                value={model3dLabel}
+                onChange={(e) => setModel3dLabel(e.target.value)}
+                placeholder="Button label shown to customer (e.g. View 3D Model)"
+                className="w-full text-xs p-2 rounded-lg bg-white border border-sky-200 focus:ring-1 focus:ring-sky-500 outline-hidden font-medium"
+              />
+            </div>
           </div>
 
           {/* 3. Unlimited Buttons Section */}
@@ -474,9 +525,27 @@ function FlowNodeBranch({
         />
 
         {/* Message Body */}
-        <div className="p-4 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">
-          {node.message}
-        </div>
+        {node.message && (
+          <div className="p-4 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">
+            {node.message}
+          </div>
+        )}
+
+        {/* Optional 3D Model Browser Button Preview */}
+        {node.model3dUrl && (
+          <div className="px-4 pb-3">
+            <a
+              href={normalizeExternalUrl(node.model3dUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+            >
+              <Box className="w-3.5 h-3.5 text-sky-700" />
+              <span>{node.model3dLabel || 'View 3D Model'}</span>
+              <ExternalLink className="w-3 h-3 opacity-75" />
+            </a>
+          </div>
+        )}
 
         {/* Buttons inside Card — Shows both Edit Flow (when replies exist) and + Add Reply */}
         {buttons.length > 0 && (
@@ -691,22 +760,6 @@ export default function BotFlowView({ onTabChange }) {
     await persistTree(nextTree, 'Message block deleted.');
   };
 
-  const handleResetFlow = async () => {
-    if (!window.confirm('Clear the entire flowchart back to empty state?')) return;
-    try {
-      setSaving(true);
-      const res = await api.resetBotFlow();
-      const resetTree = res?.data?.flowTree || { triggers: DEFAULT_TRIGGERS, rootNode: null };
-      setFlowTree(resetTree);
-      setStatusMessage({ type: 'success', text: 'Flow reset! Click + Add to build from scratch.' });
-      setTimeout(() => setStatusMessage(null), 3500);
-    } catch (err) {
-      setStatusMessage({ type: 'error', text: 'Reset failed: ' + err.message });
-    } finally {
-      setSaving(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64 text-slate-500">
@@ -733,15 +786,6 @@ export default function BotFlowView({ onTabChange }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleResetFlow}
-            disabled={saving}
-            className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset</span>
-          </button>
           {onTabChange && (
             <button
               type="button"

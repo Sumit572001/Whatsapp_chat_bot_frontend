@@ -9,7 +9,9 @@ import {
   Clock, 
   CheckCheck,
   Building,
-  RefreshCw
+  RefreshCw,
+  Box,
+  ExternalLink
 } from 'lucide-react';
 import { api } from '../../services/api';
 import ImageCarousel from '../ImageCarousel';
@@ -269,6 +271,8 @@ export default function LiveChatView({ onEventOccurred }) {
                       {(() => {
                         let mediaUrls = [];
                         let buttons = null;
+                        let model3dUrl = '';
+                        let model3dLabel = 'View 3D Model';
                         try {
                           const parsed = typeof m.raw_payload === 'string'
                             ? JSON.parse(m.raw_payload)
@@ -278,6 +282,8 @@ export default function LiveChatView({ onEventOccurred }) {
                             ? parsed.mediaUrls.filter(Boolean)
                             : (fallbackSingle ? [fallbackSingle] : []);
                           buttons = parsed?.buttons;
+                          model3dUrl = parsed?.model3dUrl || '';
+                          model3dLabel = parsed?.model3dLabel || 'View 3D Model';
                         } catch (e) {}
                         return (
                           <>
@@ -289,6 +295,20 @@ export default function LiveChatView({ onEventOccurred }) {
                               hideOnError
                             />
                             <div className="whitespace-pre-wrap">{m.message}</div>
+                            {model3dUrl && (
+                              <div className="mt-2.5 pt-2 border-t border-stone-200/70">
+                                <a
+                                  href={model3dUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="py-1.5 px-2.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold text-[11px] border border-sky-300 flex items-center justify-center gap-1.5 shadow-2xs transition"
+                                >
+                                  <Box className="w-3 h-3 text-sky-700" />
+                                  <span>{model3dLabel}</span>
+                                  <ExternalLink className="w-2.5 h-2.5 opacity-75" />
+                                </a>
+                              </div>
+                            )}
                             {buttons && buttons.length > 0 && (
                               <div className="mt-2.5 pt-2 border-t border-stone-200/70 flex flex-col gap-1.5">
                                 {buttons.map((b, bIdx) => (
