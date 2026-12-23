@@ -23,6 +23,14 @@ export const api = {
   updateTicketStatus: (id, status, notes = '', notifyCustomer = false) => 
     axios.put(`${API_BASE}/tickets/${id}/status`, { status, notes, notifyCustomer }).then(r => r.data),
 
+  // Call Back Requests & Templates
+  getCallbacks: () => axios.get(`${API_BASE}/callbacks`).then(r => r.data),
+  getCallbackTemplates: () => axios.get(`${API_BASE}/callbacks/templates`).then(r => r.data),
+  createCallbackTemplate: (data) => axios.post(`${API_BASE}/callbacks/templates`, data).then(r => r.data),
+  updateCallbackTemplate: (templateId, data) => axios.put(`${API_BASE}/callbacks/templates/${templateId}`, data).then(r => r.data),
+  deleteCallbackTemplate: (templateId) => axios.delete(`${API_BASE}/callbacks/templates/${templateId}`).then(r => r.data),
+  sendCallbackTemplate: (id, data) => axios.post(`${API_BASE}/callbacks/${id}/send-template`, data).then(r => r.data),
+
   // Knowledge Base
   getKnowledgeBase: () => axios.get(`${API_BASE}/knowledge-base`).then(r => r.data),
   createKnowledgeDoc: (data) => axios.post(`${API_BASE}/knowledge-base`, data).then(r => r.data),

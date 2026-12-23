@@ -256,7 +256,12 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'callback' && <CallbackView />}
+          {activeTab === 'callback' && (
+            <CallbackView
+              tickets={tickets}
+              onRefresh={loadAllData}
+            />
+          )}
 
           {activeTab === 'knowledge' && (
             <KnowledgeBaseView
