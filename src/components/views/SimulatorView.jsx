@@ -11,7 +11,9 @@ import {
   Video, 
   MoreVertical,
   Paperclip,
-  Smile
+  Smile,
+  RefreshCw,
+  GitFork
 } from 'lucide-react';
 import { api, resolveMediaUrl } from '../../services/api';
 import ImageCarousel from '../ImageCarousel';
@@ -23,7 +25,21 @@ export default function SimulatorView({ onEventOccurred }) {
   const [loading, setLoading] = useState(false);
   const [testPhone, setTestPhone] = useState('919876543210');
   const [customerName, setCustomerName] = useState('Sumit Verma');
+  const [flowTree, setFlowTree] = useState(null);
+  const [flowLoading, setFlowLoading] = useState(false);
   const chatEndRef = useRef(null);
+
+  const loadFlowConfig = async () => {
+    try {
+      setFlowLoading(true);
+      const res = await api.getBotFlow();
+      setFlowTree(res?.data?.flowTree || null);
+    } catch (err) {
+      console.error('Failed to load bot flow for simulator:', err);
+    } finally {
+      setFlowLoading(false);
+    }
+  };
 
   // Load initial history for test phone
   const loadChat = async () => {
@@ -40,6 +56,10 @@ export default function SimulatorView({ onEventOccurred }) {
   useEffect(() => {
     loadChat();
   }, [testPhone]);
+
+  useEffect(() => {
+    loadFlowConfig();
+  }, []);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -140,50 +160,71 @@ export default function SimulatorView({ onEventOccurred }) {
             </div>
           </div>
 
-          {/* Quick Click Prompts */}
+          {/* Quick Click Prompts (Synced Live with Bot Flow & Replies) */}
           <div className="p-5 rounded-2xl bg-white border border-stone-200 shadow-xs space-y-3">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quick Test Actions</h3>
-            <p className="text-xs text-slate-500">Click any preset scenario to test how the bot responds:</p>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <GitFork className="w-3.5 h-3.5 text-emerald-600" />
+                <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider">Quick Test Actions</h3>
+              </div>
+              <button
+                type="button"
+                onClick={loadFlowConfig}
+                disabled={flowLoading}
+                className="text-[11px] text-emerald-700 hover:text-emerald-800 font-semibold flex items-center gap-1 cursor-pointer"
+                title="Refresh from Bot Flow & Replies"
+              >
+                <RefreshCw className={`w-3 h-3 ${flowLoading ? 'animate-spin' : ''}`} />
+                <span>Sync Flow</span>
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">
+              Synced with your <b>Bot Flow &amp; Replies</b> chart. Click any step or type freely on the phone:
+            </p>
 
             <div className="flex flex-col gap-2">
               <button
-                onClick={() => handleSendMessage('Hi')}
-                className="p-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-left text-xs text-emerald-800 font-medium border border-stone-200 flex items-center justify-between transition"
+                type="button"
+                disabled={loading}
+                onClick={() => handleSendMessage((flowTree?.triggers && flowTree.triggers[0]) || 'Hii')}
+                className="p-2.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-100/70 text-left text-xs text-emerald-900 font-semibold border border-emerald-200 flex items-center justify-between transition cursor-pointer"
               >
-                <span>👋 1. Say "Hi" (Triggers Welcome Menu)</span>
-                <span className="text-[10px] text-slate-400">Welcome flow</span>
+                <span>👋 1. Send &quot;{(flowTree?.triggers && flowTree.triggers[0]) || 'Hii'}&quot; (Start Bot Flow)</span>
+                <span className="text-[10px] text-emerald-700">Welcome card</span>
               </button>
 
-              <button
-                onClick={() => handleSendMessage('Our Projects', 'btn_projects')}
-                className="p-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-left text-xs text-blue-800 font-medium border border-stone-200 flex items-center justify-between transition"
-              >
-                <span>🏢 2. Select "Our Projects"</span>
-                <span className="text-[10px] text-slate-400">List menu</span>
-              </button>
+              {Array.isArray(flowTree?.rootNode?.buttons) && flowTree.rootNode.buttons.length > 0 ? (
+                flowTree.rootNode.buttons.map((btn, idx) => {
+                  const replyCount = Array.isArray(btn.replies) ? btn.replies.length : btn.child ? 1 : 0;
+                  return (
+                    <button
+                      key={btn.id || idx}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleSendMessage(btn.label, btn.id)}
+                      className="p-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-left text-xs text-slate-800 font-medium border border-stone-200 flex items-center justify-between gap-2 transition cursor-pointer"
+                    >
+                      <span className="truncate">🔘 {idx + 2}. Click &quot;{btn.label}&quot;</span>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        {replyCount > 0 ? `${replyCount} reply` : 'Configured btn'}
+                      </span>
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="p-2.5 rounded-xl bg-stone-50 text-[11px] text-slate-500 border border-dashed border-stone-200">
+                  No welcome buttons configured in Bot Flow &amp; Replies yet.
+                </div>
+              )}
 
               <button
-                onClick={() => handleSendMessage('Project Status', 'btn_status')}
-                className="p-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-left text-xs text-purple-800 font-medium border border-stone-200 flex items-center justify-between transition"
+                type="button"
+                disabled={loading}
+                onClick={() => handleSendMessage('What are the flat configurations, carpet area, amenities, and RERA details in our brochures?')}
+                className="p-2.5 rounded-xl bg-amber-50/70 hover:bg-amber-100/70 text-left text-xs text-amber-900 font-medium border border-amber-200 flex items-center justify-between gap-2 transition cursor-pointer"
               >
-                <span>📊 3. Check "Project Status"</span>
-                <span className="text-[10px] text-slate-400">Progress gauges</span>
-              </button>
-
-              <button
-                onClick={() => handleSendMessage('Nyati Elysia ka completion percentage aur handover date kya hai?')}
-                className="p-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-left text-xs text-amber-800 font-medium border border-stone-200 flex items-center justify-between transition"
-              >
-                <span>🤖 4. Ask AI in Hinglish about Nyati Elysia</span>
-                <span className="text-[10px] text-slate-400">RAG AI answer</span>
-              </button>
-
-              <button
-                onClick={() => handleSendMessage('Raise a Query', 'btn_query')}
-                className="p-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-left text-xs text-rose-800 font-medium border border-stone-200 flex items-center justify-between transition"
-              >
-                <span>📝 5. "Raise a Query" (Complaint Ticket)</span>
-                <span className="text-[10px] text-slate-400">Ticket SLA</span>
+                <span>🤖 Ask Out-of-Box AI Question (PDF / Brochure)</span>
+                <span className="text-[10px] text-amber-700 shrink-0">AI + Resume</span>
               </button>
             </div>
           </div>
