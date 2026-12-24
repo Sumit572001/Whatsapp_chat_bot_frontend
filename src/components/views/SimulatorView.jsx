@@ -389,16 +389,25 @@ export default function SimulatorView({ onEventOccurred }) {
 
                         {/* 3D Model External Browser Button (if any) */}
                         {model3dUrl && (
-                          <div className="mt-3 pt-2 border-t border-slate-200">
+                          <div className="mt-3 pt-2 border-t border-slate-200 space-y-1.5">
                             <a
                               href={model3dUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="w-full py-2 px-3 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold text-xs border border-sky-300 flex items-center justify-center gap-1.5 transition"
                             >
-                              <Box className="w-3.5 h-3.5 text-sky-700" />
-                              <span>{model3dLabel}</span>
-                              <ExternalLink className="w-3 h-3 opacity-75" />
+                              <Box className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                              <span className="truncate">{model3dLabel}</span>
+                              <ExternalLink className="w-3 h-3 opacity-75 shrink-0" />
+                            </a>
+                            <a
+                              href={model3dUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block text-[10px] text-sky-700 hover:underline truncate px-1 text-center"
+                              title={model3dUrl}
+                            >
+                              {model3dUrl}
                             </a>
                           </div>
                         )}

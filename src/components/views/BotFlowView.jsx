@@ -27,7 +27,13 @@ const createId = (prefix = 'id') =>
   `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
 function normalizeExternalUrl(rawUrl) {
-  const trimmed = String(rawUrl || '').trim();
+  let trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  const iframeMatch = trimmed.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+  if (iframeMatch?.[1]) {
+    trimmed = iframeMatch[1].trim();
+  }
+  trimmed = trimmed.replace(/\s+/g, '');
   if (!trimmed) return '';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
@@ -384,10 +390,10 @@ function FloatingTemplateModal({
             </div>
             <div className="space-y-2">
               <input
-                type="url"
+                type="text"
                 value={model3dUrl}
                 onChange={(e) => setModel3dUrl(e.target.value)}
-                placeholder="Paste 3D model / virtual tour link (e.g. https://...)"
+                placeholder="Paste 3D model / virtual tour link or iframe URL"
                 className="w-full text-xs p-2.5 rounded-lg bg-white border border-sky-200 focus:ring-1 focus:ring-sky-500 outline-hidden"
               />
               <input
@@ -398,6 +404,9 @@ function FloatingTemplateModal({
                 placeholder="Button label shown to customer (e.g. View 3D Model)"
                 className="w-full text-xs p-2 rounded-lg bg-white border border-sky-200 focus:ring-1 focus:ring-sky-500 outline-hidden font-medium"
               />
+              <p className="text-[11px] text-sky-800/80 leading-snug">
+                Tip: Direct link ya &lt;iframe&gt; URL paste kar sakte hain — customer ke click par browser mein open hoga.
+              </p>
             </div>
           </div>
 
