@@ -8,13 +8,13 @@ import SimulatorView from './components/views/SimulatorView';
 import ProjectsView from './components/views/ProjectsView';
 import TicketsView from './components/views/TicketsView';
 import CallbackView from './components/views/CallbackView';
+import SiteVisitsView from './components/views/SiteVisitsView';
 import KnowledgeBaseView from './components/views/KnowledgeBaseView';
 import SettingsView from './components/views/SettingsView';
 import CampaignsView from './components/views/CampaignsView';
 import BotFlowView from './components/views/BotFlowView';
 import FestivalCalendarView from './components/views/FestivalCalendarView';
 import OliverStudioView from './components/views/OliverStudioView';
-import FrontDoorBuilderView from './frontDoorBuilder/FrontDoorBuilderView';
 import LoginPage from './components/LoginPage';
 import { api, createWebSocketConnection } from './services/api';
 
@@ -31,6 +31,7 @@ export default function App() {
   const [projectDocuments, setProjectDocuments] = useState([]);
   const [backendHealthy, setBackendHealthy] = useState(false);
   const [selectedTicketId, setSelectedTicketId] = useState(null);
+  const [siteVisitRefreshKey, setSiteVisitRefreshKey] = useState(0);
   const [liveToast, setLiveToast] = useState(null);
   const toastTimerRef = useRef(null);
 
@@ -99,6 +100,24 @@ export default function App() {
       console.log('[Live Gateway Event]:', event.type);
       if (event.type === 'new_message' || event.type === 'new_ticket') {
         loadAllData();
+      }
+      if (event.type === 'new_site_visit' || event.type === 'site_visit_updated') {
+        setSiteVisitRefreshKey((k) => k + 1);
+      }
+      if (event.type === 'new_site_visit') {
+        const p = event.payload || event;
+        setLiveToast({
+          id: p.visitId || Date.now(),
+          targetTab: 'site-visits',
+          ticketNumber: p.visitRef || '',
+          customerName: p.customerName || 'Customer',
+          phone: p.phone || '',
+          isCallback: false,
+          title: `🔐 New Site Visit OTP: ${p.otp || ''}`,
+          message: `${p.customerName || 'Customer'} (${p.phone}) requested a site visit (${p.siteName || 'General'}). OTP: ${p.otp}`
+        });
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = setTimeout(() => setLiveToast(null), 12000);
       }
       if (event.type === 'new_ticket') {
         const p = event.payload || event;
@@ -225,10 +244,6 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'front-door-builder' && (
-            <FrontDoorBuilderView />
-          )}
-
           {activeTab === 'campaigns' && (
             <CampaignsView
               projects={projects}
@@ -260,6 +275,13 @@ export default function App() {
             <CallbackView
               tickets={tickets}
               onRefresh={loadAllData}
+            />
+          )}
+
+          {activeTab === 'site-visits' && (
+            <SiteVisitsView
+              projects={projects}
+              refreshSignal={siteVisitRefreshKey}
             />
           )}
 
@@ -325,10 +347,17 @@ export default function App() {
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"
-              onClick={() => handleOpenTicket(liveToast.ticketId)}
+              onClick={() => {
+                if (liveToast.targetTab === 'site-visits') {
+                  setActiveTab('site-visits');
+                  setLiveToast(null);
+                } else {
+                  handleOpenTicket(liveToast.ticketId);
+                }
+              }}
               className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer"
             >
-              View in Queries &amp; Call
+              {liveToast.targetTab === 'site-visits' ? 'Open Site Visits & OTP' : 'View in Queries & Call'}
             </button>
             <button
               type="button"

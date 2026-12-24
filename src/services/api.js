@@ -18,10 +18,15 @@ export const api = {
   updateProject: (id, data) => axios.put(`${API_BASE}/projects/${id}`, data).then(r => r.data),
   deleteProject: (id) => axios.delete(`${API_BASE}/projects/${id}`).then(r => r.data),
 
-  // Tickets
+  // Tickets & Query Templates
   getTickets: () => axios.get(`${API_BASE}/tickets`).then(r => r.data),
   updateTicketStatus: (id, status, notes = '', notifyCustomer = false) => 
     axios.put(`${API_BASE}/tickets/${id}/status`, { status, notes, notifyCustomer }).then(r => r.data),
+  getQueryTemplates: () => axios.get(`${API_BASE}/tickets/templates`).then(r => r.data),
+  createQueryTemplate: (data) => axios.post(`${API_BASE}/tickets/templates`, data).then(r => r.data),
+  updateQueryTemplate: (templateId, data) => axios.put(`${API_BASE}/tickets/templates/${templateId}`, data).then(r => r.data),
+  deleteQueryTemplate: (templateId) => axios.delete(`${API_BASE}/tickets/templates/${templateId}`).then(r => r.data),
+  sendQueryTemplate: (id, data) => axios.post(`${API_BASE}/tickets/${id}/send-template`, data).then(r => r.data),
 
   // Call Back Requests & Templates
   getCallbacks: () => axios.get(`${API_BASE}/callbacks`).then(r => r.data),
@@ -30,6 +35,15 @@ export const api = {
   updateCallbackTemplate: (templateId, data) => axios.put(`${API_BASE}/callbacks/templates/${templateId}`, data).then(r => r.data),
   deleteCallbackTemplate: (templateId) => axios.delete(`${API_BASE}/callbacks/templates/${templateId}`).then(r => r.data),
   sendCallbackTemplate: (id, data) => axios.post(`${API_BASE}/callbacks/${id}/send-template`, data).then(r => r.data),
+
+  // Site Visits & OTP + Sales Contacts
+  getSiteVisits: () => axios.get(`${API_BASE}/site-visits`).then(r => r.data),
+  updateSiteVisit: (id, data) => axios.patch(`${API_BASE}/site-visits/${id}`, data).then(r => r.data),
+  sendSiteVisitToSales: (id, data) => axios.post(`${API_BASE}/site-visits/${id}/send-sales`, data).then(r => r.data),
+  verifySiteVisitOtp: (id, otp) => axios.post(`${API_BASE}/site-visits/${id}/verify-otp`, { otp }).then(r => r.data),
+  deleteSiteVisit: (id) => axios.delete(`${API_BASE}/site-visits/${id}`).then(r => r.data),
+  addSalesContact: (data) => axios.post(`${API_BASE}/site-visits/contacts`, data).then(r => r.data),
+  deleteSalesContact: (contactId) => axios.delete(`${API_BASE}/site-visits/contacts/${contactId}`).then(r => r.data),
 
   // Knowledge Base
   getKnowledgeBase: () => axios.get(`${API_BASE}/knowledge-base`).then(r => r.data),

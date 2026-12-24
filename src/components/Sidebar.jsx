@@ -13,7 +13,7 @@ import {
   Bot,
   LogOut,
   PhoneCall,
-  Workflow
+  CalendarCheck2
 } from 'lucide-react';
 
 const navItems = [
@@ -21,12 +21,12 @@ const navItems = [
   { id: 'live-chat', label: 'Live WhatsApp Console', icon: MessageSquare, badge: 'Live' },
   { id: 'simulator', label: 'WhatsApp Simulator', icon: Smartphone, badge: 'Interactive' },
   { id: 'bot-flow', label: 'Bot Flow & Replies', icon: GitFork, badge: 'Flows' },
-  { id: 'front-door-builder', label: 'Front Door Builder', icon: Workflow, badge: null },
   { id: 'campaigns', label: 'Broadcast & Alerts', icon: Megaphone, badge: 'New' },
   { id: 'festivals', label: 'Festival Wishes Calendar', icon: CalendarDays, badge: 'AI Auto' },
   { id: 'projects', label: 'Our Projects', icon: Building2, badge: null },
   { id: 'tickets', label: 'Queries & Complaints', icon: LifeBuoy, badge: null },
   { id: 'callback', label: 'Call Back', icon: PhoneCall, badge: null },
+  { id: 'site-visits', label: 'Site Visits & OTP', icon: CalendarCheck2, badge: null },
   { id: 'knowledge', label: 'AI Knowledge Base', icon: BookOpen, badge: 'RAG' },
   { id: 'oliver', label: 'Oliver AI Studio', icon: Bot, badge: 'Oliver' },
   { id: 'settings', label: 'Meta API & Config', icon: Settings, badge: null },

@@ -630,6 +630,9 @@ export default function FestivalCalendarView() {
                   <p className="text-[9px] text-amber-300 font-medium mt-0.5">~ Official Wish from Nyati Group</p>
                 </div>
               </div>
+              <div className="mt-1.5 w-full py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center shadow-2xs">
+                💬 Chat With Us
+              </div>
             </div>
 
             {/* Image URL & Preset Selection */}
